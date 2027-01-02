@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.28.7 - 2027-01-02
+
+### Enhancements
+
+- **Show pending changelog in the Update modal** — `AutoUpdateModal.tsx` now fetches the release notes from GitHub (`CHANGELOG-FR.md` in French, `CHANGELOG.md` otherwise) and displays every version between `current` and `latest` before updating.
+- **Moved Whitelist edit pencil inside the Danger Level dropdown** — the pencil button opening **Customizations → Default Danger Level** now appears directly beside **Whitelist** and **Whitelist Only** inside `DropdownMenu`.
+
+### Bug Fixes
+
+- **Prevented icon-only plugin buttons from crashing `PluginZone`** — `DeclarativeRenderer.tsx` now guards `localize(node.label)` when `node.label` is omitted, fixing the hidden Pareto Line button inside `provider.selector.search.actions`.
+
 ## 3.28.6 - 2027-01-02
 
 ### Bug Fixes

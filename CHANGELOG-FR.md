@@ -1,5 +1,16 @@
 # Journal des modifications
 
+## 3.28.7 - 2027-01-02
+
+### Améliorations
+
+- **Aperçu du changelog dans la modale de mise à jour** — `AutoUpdateModal.tsx` charge désormais les notes de version depuis GitHub (`CHANGELOG-FR.md` en français, `CHANGELOG.md` sinon) et affiche toutes les versions entre `current` et `latest` avant la mise à jour.
+- **Bouton crayon déplacé dans le menu Danger Level** — le crayon ouvrant **Personnalisations → Niveau de danger par défaut** apparaît maintenant à droite de **Whitelist** et **Whitelist Only** à l’intérieur de `DropdownMenu`.
+
+### Corrections de bugs
+
+- **Évite le crash de `PluginZone` sur les boutons plugin sans `label`** — `DeclarativeRenderer.tsx` protège désormais `localize(node.label)` quand `node.label` est absent, ce qui corrige le bouton Pareto Line masqué dans `provider.selector.search.actions`.
+
 ## 3.28.6 - 2027-01-02
 
 ### Corrections de bugs
