@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.29.0 - 2027-01-02
+
+### Features
+
+- **Default plugins installed automatically on startup** — registry entries flagged `"defaultInstalled": true` (Copilot, Headroom, Quota, Model Pricing, RTK, Codebase Memory, Pareto Line, Multi-Repo, Relay, Open Artifacts) install once on the first production start and after an upgrade, without touching plugins already installed, already disabled, or their settings.
+- **Opt-out toggle for the default plugin installs** — Settings → Plugins exposes **Install recommended plugins**; applied plugins are recorded in the `plugin.defaultsApplied` setting, and a failed install is retried on the next start.
+- **Live plugin list refresh after a background install** — a new `plugins.changed` WebSocket event makes open UIs refetch installed plugins, their settings sections and diagnostics.
+
+### Bug Fixes
+
+- **Half-installed plugins no longer linger** — a failed build or a rejected plugin manifest now removes the partially cloned `plugins/<repo>` directory instead of leaving it to look installed on the next scan.
+
 ## 3.28.12 - 2027-01-02
 
 ### Bug Fixes

@@ -1,5 +1,17 @@
 # Journal des modifications
 
+## 3.29.0 - 2027-01-02
+
+### Nouveautés
+
+- **Installation automatique des plugins par défaut au démarrage** — les entrées du registre marquées `"defaultInstalled": true` (Copilot, Headroom, Quota, Model Pricing, RTK, Codebase Memory, Pareto Line, Multi-Repo, Relay, Open Artifacts) sont installées une fois au premier démarrage en production et après une mise à jour, sans toucher aux plugins déjà installés, déjà désactivés, ni à leurs réglages.
+- **Interrupteur pour désactiver ces installations** — Paramètres → Plugins expose **Installer les plugins recommandés** ; les plugins traités sont mémorisés dans le réglage `plugin.defaultsApplied`, et une installation en échec est retentée au démarrage suivant.
+- **Rafraîchissement en direct de la liste des plugins** — un nouvel événement WebSocket `plugins.changed` force les interfaces ouvertes à recharger les plugins installés, leurs sections de réglages et les diagnostics.
+
+### Corrections de bugs
+
+- **Les installations à moitié terminées ne restent plus** — un build en échec ou un manifeste de plugin refusé supprime désormais le dossier `plugins/<repo>` partiellement cloné au lieu de le laisser passer pour installé au scan suivant.
+
 ## 3.28.12 - 2027-01-02
 
 ### Corrections de bugs
