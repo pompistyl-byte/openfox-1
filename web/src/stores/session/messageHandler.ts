@@ -1248,6 +1248,11 @@ export function handleServerMessage(
       break
     }
 
+    case 'plugins.changed': {
+      refreshPrefix('plugins:')
+      break
+    }
+
     case 'error': {
       const payload = message.payload as { code: string; message: string }
       console.error('Server error:', payload)

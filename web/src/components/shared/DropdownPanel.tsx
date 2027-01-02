@@ -27,11 +27,11 @@ export function DropdownPanel({
 
   return (
     <>
-      {isModal && <div className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm" onClick={onClose} />}
+      {isModal && <div className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-sm" onClick={onClose} />}
       <div
         data-testid={testId}
         data-panel={isModal ? 'modal' : 'anchored'}
-        className={`bg-bg-secondary border border-border shadow-lg z-50 flex flex-col overflow-hidden ${
+        className={`bg-bg-secondary border border-border shadow-lg z-[100] flex flex-col overflow-hidden ${
           isModal
             ? `${MODAL_CENTER} ${modalSizing}`
             : `absolute bottom-full mb-1 min-w-72 max-w-[90vw] rounded-lg ${anchoredClassName}`

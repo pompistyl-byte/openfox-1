@@ -44,7 +44,6 @@ export function DangerLevelSelector() {
 
   if (isListMode) {
     const isDangerous = dangerLevel === 'dangerous'
-    const isWhitelist = dangerLevel === 'whitelist' || dangerLevel === 'whitelist_only'
     const currentLabel =
       dangerLevel === 'normal'
         ? t({ en: 'Normal', fr: 'Normal' })
@@ -55,71 +54,71 @@ export function DangerLevelSelector() {
               return found ? loc(found.label) : dangerLevel
             })()
 
+    const renderEditAction = (id: string) => (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation()
+          setSettingsOpen(true)
+        }}
+        className="p-1 rounded hover:bg-bg-tertiary text-text-muted hover:text-text-primary transition-colors"
+        title={t({ en: 'Configure Default Danger Level', fr: 'Configurer le niveau de danger par défaut' })}
+        aria-label={t({ en: 'Configure Default Danger Level', fr: 'Configurer le niveau de danger par défaut' })}
+        data-testid={`danger-level-edit-${id}`}
+      >
+        <svg
+          className="w-3 h-3"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+          <path d="m15 5 4 4" />
+        </svg>
+      </button>
+    )
+
     const items: DropdownMenuItem[] = [
       {
         label: t({ en: 'Normal', fr: 'Normal' }),
         onClick: () => switchDangerLevel(sessionId, 'normal'),
-        className: dangerLevel === 'normal' ? 'text-accent-success font-medium' : undefined,
       },
       ...pluginDangerLevels.map((dl) => ({
         label: loc(dl.label),
         onClick: () => switchDangerLevel(sessionId, dl.id),
-        className: dangerLevel === dl.id ? 'text-accent-primary font-medium' : undefined,
+        ...(dl.id === 'whitelist' || dl.id === 'whitelist_only' ? { labelAction: renderEditAction(dl.id) } : {}),
       })),
       {
         label: t({ en: 'Dangerous', fr: 'Dangereux' }),
         onClick: () => switchDangerLevel(sessionId, 'dangerous'),
         danger: true,
-        className: dangerLevel === 'dangerous' ? 'font-medium' : undefined,
       },
     ]
 
     return (
       <>
-        <div className="flex items-center gap-1">
-          <DropdownMenu
-            items={items}
-            align="left"
-            minWidth="160px"
-            trigger={
-              <button
-                type="button"
-                className={`flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded transition-colors ${
-                  isDangerous
-                    ? 'bg-red-500/20 text-red-400 hover:bg-red-500/30'
-                    : 'bg-bg-tertiary/50 text-text-primary hover:bg-bg-tertiary'
-                }`}
-                data-testid="danger-level-dropdown"
-              >
-                <span>{currentLabel}</span>
-                <ChevronDownIcon className="w-3 h-3 opacity-70" />
-              </button>
-            }
-          />
-          {isWhitelist && (
+        <DropdownMenu
+          items={items}
+          align="left"
+          minWidth="180px"
+          trigger={
             <button
               type="button"
-              onClick={() => setSettingsOpen(true)}
-              className="p-1 rounded hover:bg-bg-tertiary text-text-muted hover:text-text-primary transition-colors"
-              title={t({ en: 'Configure Default Danger Level', fr: 'Configurer le niveau de danger par défaut' })}
-              aria-label={t({ en: 'Configure Default Danger Level', fr: 'Configurer le niveau de danger par défaut' })}
-              data-testid="danger-level-edit"
+              className={`flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium rounded transition-colors ${
+                isDangerous
+                  ? 'bg-red-500/20 text-red-400 hover:bg-red-500/30'
+                  : 'bg-bg-tertiary/50 text-text-primary hover:bg-bg-tertiary'
+              }`}
+              data-testid="danger-level-dropdown"
             >
-              <svg
-                className="w-3 h-3"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-                <path d="m15 5 4 4" />
-              </svg>
+              <span>{currentLabel}</span>
+              <ChevronDownIcon className="w-3 h-3 opacity-70" />
             </button>
-          )}
-        </div>
+          }
+        />
         {settingsOpen && (
           <CustomizationsModal
             isOpen={settingsOpen}

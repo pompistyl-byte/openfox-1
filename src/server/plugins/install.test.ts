@@ -2,12 +2,18 @@ import { mkdtemp, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { buildIfNeeded, installPluginFromNpm, installPluginFromPath, parseGithubUrl } from './install.js'
+import {
+  buildIfNeeded,
+  installPluginFromGithub,
+  installPluginFromNpm,
+  installPluginFromPath,
+  parseGithubUrl,
+} from './install.js'
 
 const { execFileMock } = vi.hoisted(() => {
   const execFileMock: any = vi.fn()
   execFileMock[Symbol.for('nodejs.util.promisify.custom')] = async (command: string, args: string[], opts: unknown) => {
-    execFileMock(command, args, opts)
+    await execFileMock(command, args, opts)
     return { stdout: '', stderr: '' }
   }
   return { execFileMock }
@@ -146,5 +152,34 @@ describe('npm invocations', () => {
     expect(execFileMock.mock.calls[0]![0]).toBe('npm install --no-audit --no-fund')
     expect(execFileMock.mock.calls[1]![0]).toBe('npm run build')
     expect(execFileMock.mock.calls[1]![2].shell).toBe(true)
+  })
+})
+
+describe('installPluginFromGithub failure cleanup', () => {
+  let root: string
+
+  beforeEach(async () => {
+    vi.clearAllMocks()
+    root = await mkdtemp(join(tmpdir(), 'openfox-plugin-github-'))
+  })
+
+  afterEach(async () => {
+    setPlatform(realPlatform)
+    await rm(root, { recursive: true, force: true })
+  })
+
+  it('removes the target directory when the build fails', async () => {
+    const pluginsDir = join(root, 'plugins')
+    execFileMock.mockImplementation(async (command: string, args: string[]) => {
+      if (command === 'npm' && args[0] === 'run') throw new Error('build failed')
+      if (command === 'git' && args[0] === 'clone') {
+        const tmp = args[args.length - 1]!
+        await mkdir(tmp, { recursive: true })
+        await writeFile(join(tmp, 'package.json'), JSON.stringify({ name: 'p', scripts: { build: 'tsup' } }))
+      }
+    })
+
+    await expect(installPluginFromGithub('https://github.com/user/repo', pluginsDir)).rejects.toThrow('build failed')
+    expect(await readdir(pluginsDir)).toEqual([])
   })
 })

@@ -1,5 +1,167 @@
 # Changelog
 
+## 3.29.1 - 2027-01-02
+
+### Bug Fixes
+
+- **Partial or unknown fence languages no longer break message rendering** — a streaming markdown fence whose language token is still incomplete (`powers` before `powershell`) now degrades to plain text instead of throwing a `ShikiError`, and an unloadable language is remembered so the failed import and its warning fire only once per stream.
+
+## 3.29.0 - 2027-01-02
+
+### Features
+
+- **Default plugins installed automatically on startup** — registry entries flagged `"defaultInstalled": true` (Copilot, Headroom, Quota, Model Pricing, RTK, Codebase Memory, Pareto Line, Multi-Repo, Relay, Open Artifacts) install once on the first production start and after an upgrade, without touching plugins already installed, already disabled, or their settings.
+- **Opt-out toggle for the default plugin installs** — Settings → Plugins exposes **Install recommended plugins**; applied plugins are recorded in the `plugin.defaultsApplied` setting, and a failed install is retried on the next start.
+- **Live plugin list refresh after a background install** — a new `plugins.changed` WebSocket event makes open UIs refetch installed plugins, their settings sections and diagnostics.
+
+### Bug Fixes
+
+- **Half-installed plugins no longer linger** — a failed build or a rejected plugin manifest now removes the partially cloned `plugins/<repo>` directory instead of leaving it to look installed on the next scan.
+
+## 3.28.12 - 2027-01-02
+
+### Bug Fixes
+
+- **Fixed clicking conversation minimap dots to jump reliably** — disabled auto-scroll via `onBeforeJump` (`onScrollToTop`), scrolled OverlayScrollbars via `viewport.scrollTo()` instead of `scrollIntoView()`, and dispatched `FEED_REVEAL_EVENT` so virtualized older messages are mounted before scrolling to them.
+
+## 3.28.11 - 2027-01-02
+
+### Bug Fixes
+
+- **Centered conversation minimap and excluded internal messages** — centered the `ConversationMinimap` rail inside the right gutter (`right-2.5` with `sm:pr-6` in `MessageList.tsx`) and added `isConversationUserMessage()` to ignore `auto-prompt`, `workflow-started`, `task-completed`, and `<system-reminder>` messages.
+
+## 3.28.10 - 2027-01-02
+
+### Bug Fixes
+
+- **Prevented conversation minimap dots from overlapping messages** — moved the `ConversationMinimap` rail closer to the right edge (`right-0.5 px-0.5`) and reserved a dedicated right gutter (`sm:pr-5`) in `MessageList.tsx` when 2+ user messages are present.
+
+## 3.28.9 - 2027-01-02
+
+### Enhancements
+
+- **Added conversation turn minimap on the right side of the chat** — new `ConversationMinimap.tsx` mounted in `MessageList.tsx` shows a vertical rail of turn markers when a conversation has 2+ user messages, highlights the active turn while scrolling, reveals a preview card on hover to the left (prompt, assistant reply snippet, `X of Y` count, and timestamp), and smoothly scrolls to the clicked turn.
+
+## 3.28.8 - 2027-01-02
+
+### Bug Fixes
+
+- **Auto-close model selector when clicking search action buttons** — clicking an enabled button inside `provider.selector.search.actions` (e.g. Pareto Line) now closes the `ProviderSelector` dropdown after triggering the plugin action so modals aren't covered by the open list.
+
+## 3.28.7 - 2027-01-02
+
+### Enhancements
+
+- **Show pending changelog in the Update modal** — `AutoUpdateModal.tsx` now fetches the release notes from GitHub (`CHANGELOG-FR.md` in French, `CHANGELOG.md` otherwise) and displays every version between `current` and `latest` before updating.
+- **Moved Whitelist edit pencil inside the Danger Level dropdown** — the pencil button opening **Customizations → Default Danger Level** now appears directly beside **Whitelist** and **Whitelist Only** inside `DropdownMenu`.
+
+### Bug Fixes
+
+- **Prevented icon-only plugin buttons from crashing `PluginZone`** — `DeclarativeRenderer.tsx` now guards `localize(node.label)` when `node.label` is omitted, fixing the hidden Pareto Line button inside `provider.selector.search.actions`.
+
+## 3.28.6 - 2027-01-02
+
+### Bug Fixes
+
+- **Fixed `provider.selector.search.actions` layout and focus in `ProviderSelector`** — switched the search `<input>` from `w-full` to `flex-1 min-w-0` so plugin action buttons (like Pareto Line) always remain visible on the right, and prevented `onMouseDown` blur from closing the dropdown before clicking them.
+
+## 3.28.5 - 2027-01-02
+
+### Enhancements
+
+- **Added `provider.selector.search.actions` plugin zone** — plugins can now render quick-action buttons directly to the right of the **Search models...** input in `ProviderSelector.tsx` (used by `openfox-pareto-line`).
+- **Marked `openfox-pareto-line` as installed by default** — added `"defaultInstalled": true` in `plugins-registry.json`.
+
+## 3.28.4 - 2027-01-02
+
+### Bug Fixes
+
+- **Kept model selector dropdown above headers** — raised `DropdownPanel` z-index to `z-[100]` (modal backdrop `z-[90]`) and reduced `ProviderSelector` full-height anchored size from `calc(100vh - 6.5rem)` to `calc(100vh - 9.5rem)` so the top of the model list is never hidden behind the global or Split View conversation header.
+
+## 3.28.3 - 2027-01-02
+
+### Enhancements
+
+- **Added native macOS `§` global shortcut support** — `keyboardEventToAccelerator()` now accepts the ISO Section key (`§` / `±` / `IntlBackslash`), handled natively by `openfox-desktop v0.3.1+` via `CGEventTap`.
+
+## 3.28.2 - 2027-01-02
+
+### Bug Fixes
+
+- **Fixed false `uiPanel 'quota-modal'` plugin conflict error** — `PluginRegistry.register()` now respects an explicit matching `pluginId` on async panel updates (so `openfox-quota` refreshing its own `quota-modal` while `openfox-google-antigravity` registers no longer marks Antigravity as `Error`).
+- **Completed `CHANGELOG-FR.md` entries and hardened `Notify Teams` CI step** — added missing French changelog sections (`3.27.4`–`3.28.2`) and set `continue-on-error: true` on `Notify Teams` so notification issues never fail a published release.
+
+## 3.28.1 - 2027-01-02
+
+### Bug Fixes
+
+- **Show removed microphones in a Disabled section** — removing a microphone from **Input device priority** in **Settings → Speech to Text** now moves it into a muted **Disabled / Available microphones** section right below with a **Re-enable** button.
+- **Reject unsupported non-ASCII global shortcut keys (e.g. `§`)** — `keyboardEventToAccelerator()` now falls back to physical `event.code` on AZERTY/ISO layouts (`Key*`, `Digit*`, `F1`–`F24`) and rejects unsupported non-ASCII keys cleanly before calling Electron's `globalShortcut.register()`.
+
+## 3.28.0 - 2027-01-02
+
+### Features
+
+- **Added Speech to Text tab in Global Settings** — view the active `tinyasr` model, force a recognition language independently from OpenFox's UI language (default: auto-detect), choose lazy (`On microphone click`) or eager (`On OpenFox startup`) model loading, and manage an **Input device priority** list (with disconnected microphones displayed in gray as **Unplugged**).
+- **System-wide dictation bridge for OpenFox Desktop** — configure one or more global shortcut macros (when running inside `openfox-desktop v0.3.0+`) to toggle dictation from any app via a floating overlay, copy the transcript to the clipboard, and paste it into the previously focused input.
+
+### Bug Fixes
+
+- **Preserved plugin state files on GitHub/path reinstalls** — `install.ts` now backs up and restores `credentials.json`, `credentials.key`, `settings.json`, `*.db`/`*.sqlite*`, and `data/` across plugin updates/reinstalls so accounts (such as Google Antigravity) are never wiped.
+
+## 3.27.11 - 2027-01-02
+
+### Bug Fixes
+
+- **Auto-reload with fresh assets on version change after reconnect** — `App.tsx` now tracks `bootVersionRef` and automatically calls `reloadWithFreshAssets()` (clearing service worker & caches, setting `update_pending`) when the server restarts on a newer version, so the updated UI and **What's New** modal appear immediately even if Settings closed early.
+- **Always show model list & config in `Edit Provider` for Google Antigravity** — `ProviderModal.tsx` no longer hides **Add model manually** and **Selected Models** behind `providerAuthState === 'connected'` when editing an existing provider or using `google-antigravity-transport`.
+- **Fixed `SessionPane.test.tsx` CI failures** — updated assertions to match the Split View header without a project dropdown menu.
+
+## 3.27.10 - 2027-01-02
+
+### Bug Fixes
+
+- **Instant `Edit Provider` auth UI (no longer blocked by background plugin RPCs)** — `provider.modal.auth` in `PluginZone.tsx` now bypasses the `scheduleBackgroundPluginRpc` concurrency-2 queue (which stalled `antigravity.getAuthUi` for 10–30s behind sidebar/multi-repo polls) and refreshes immediately whenever the plugin pushes a `plugin.ui_state` revision over WebSocket.
+- **Fixed `Header.test.tsx` CI failures** — mocked `/api/auth` in logout button tests and added coverage verifying Logout stays hidden when no password is configured.
+
+## 3.27.9 - 2027-01-02
+
+### Bug Fixes
+
+- **Formatted `Header.tsx` with Prettier** — fixes the `Format` CI check failure blocking the `v3.27.8` release.
+
+## 3.27.8 - 2027-01-02
+
+### Bug Fixes
+
+- **Full-width plugin card layout** — moved plugin descriptions, warnings, errors, and capability tags into a dedicated full-width `body` row below the header/action buttons in `PluginsTab.tsx`.
+
+## 3.27.7 - 2027-01-02
+
+### Bug Fixes
+
+- **Fixed `DangerLevelSelector` TypeScript error** — removed the unsupported `className` prop from `DropdownMenuItem` so `typecheck:web` passes.
+
+## 3.27.6 - 2027-01-02
+
+### Enhancements
+
+- **Moved Settings gear button to the far right of the header** — positioned right before **Logout** (or at the very right edge when no password is configured).
+
+## 3.27.5 - 2027-01-02
+
+### Enhancements
+
+- **Moved built-in browser toggle to the conversation header** — relocated from the global header into `SessionPane.tsx` beside the refresh button.
+- **Right-aligned Logout and hid it when no password is set** — `Header.tsx` now checks `/api/auth` and only displays **Logout** when password authentication is enabled.
+- **Replaced native Danger Level `<select>` with OpenFox `DropdownMenu`** — styled **Dangerous** mode in red and added a pencil button for **Whitelist** / **Whitelist Only** to open **Customizations → Default Danger Level**.
+
+## 3.27.4 - 2027-01-02
+
+### Bug Fixes
+
+- **Defaulted `browser.openLinksIn` to `external`** — external links and OAuth sign-in URLs now open in the OS default browser by default instead of the built-in browser.
+
 ## 3.27.3 - 2027-01-02
 
 ### Bug Fixes
