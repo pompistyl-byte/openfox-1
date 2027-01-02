@@ -216,9 +216,15 @@ export function keyboardEventToAccelerator(event: {
 
   // Fall back to physical key `code` on non-US layouts (e.g. AZERTY é/è/à/§).
   if (!normalizedKey && event.code) {
-    if (/^Key[A-Z]$/.test(event.code)) normalizedKey = event.code.slice(3)
+    if (event.code === 'IntlBackslash') normalizedKey = '§'
+    else if (/^Key[A-Z]$/.test(event.code)) normalizedKey = event.code.slice(3)
     else if (/^Digit[0-9]$/.test(event.code)) normalizedKey = event.code.slice(5)
     else if (/^F([1-9]|1[0-9]|2[0-4])$/.test(event.code)) normalizedKey = event.code
+  }
+
+  // Allow macOS ISO section key (`§` / `±`) which OpenFox Desktop handles natively via CGEventTap.
+  if (!normalizedKey && (key === '§' || key === '±')) {
+    normalizedKey = '§'
   }
 
   // Electron globalShortcut rejects non-ASCII keys (like `§`) with a native conversion error.

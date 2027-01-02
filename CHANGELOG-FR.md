@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 3.28.3 - 2027-01-02
+
+### Améliorations
+
+- **Support natif de la touche macOS `§` en raccourci global** — `keyboardEventToAccelerator()` accepte désormais la touche ISO `§` / `±` (`IntlBackslash`), gérée nativement par `openfox-desktop v0.3.1+` via `CGEventTap`.
+
 ## 3.28.2 - 2027-01-02
 
 ### Corrections de bugs

@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.28.3 - 2027-01-02
+
+### Enhancements
+
+- **Added native macOS `§` global shortcut support** — `keyboardEventToAccelerator()` now accepts the ISO Section key (`§` / `±` / `IntlBackslash`), handled natively by `openfox-desktop v0.3.1+` via `CGEventTap`.
+
 ## 3.28.2 - 2027-01-02
 
 ### Bug Fixes

@@ -73,7 +73,7 @@ describe('speech config helpers', () => {
         altKey: false,
         shiftKey: false,
       }),
-    ).toBeNull()
+    ).toBe('§')
     expect(
       keyboardEventToAccelerator({ key: 'Shift', metaKey: false, ctrlKey: false, altKey: false, shiftKey: true }),
     ).toBeNull()
