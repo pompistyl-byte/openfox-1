@@ -36,6 +36,11 @@ provider plugins that came before them. There is no sandbox.
   arbitrary GitHub URLs, npm packages, and local paths are also accepted.
 - The manifest `capabilities` array is **declarative**: the Plugins tab shows it
   before/after install so users can see what a plugin intends to do.
+- Registry entries may set `"defaultInstalled": true`: OpenFox then installs
+  that plugin automatically on the first production start, without an install
+  click, so its code runs on the user's machine with no visible install step.
+  Previously installed or user-disabled plugins are left untouched, and the
+  Plugins tab has a **Install recommended plugins** toggle to turn the pass off.
 - Project-local plugin _code_ (`.openfox/plugins/`) is deliberately **not**
   loaded: cloning a repository must never execute code. Plugin _settings_ can
   still be project-scoped.
@@ -899,7 +904,9 @@ the plugin's contribution summary.
 4. Publish to npm, or push the repository to GitHub and install by URL.
 5. To be listed in the curated registry, open a PR adding an entry to
    `plugins-registry.json` with `name`, `displayName`, `description`, and
-   `githubUrl`.
+   `githubUrl`. Add `"defaultInstalled": true` only if the plugin should be
+   installed automatically on every fresh production start (see the trust
+   model above) — omit the field otherwise.
 
 ---
 

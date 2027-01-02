@@ -811,7 +811,7 @@ export function ProviderSelector() {
           isModal={isModalPanel}
           testId="provider-dropdown"
           fillViewport
-          anchoredClassName={`right-0 ${isAllScreenHigh ? 'h-[calc(100vh-6.5rem)] max-h-[calc(100vh-6.5rem)]' : 'max-h-[80vh]'}`}
+          anchoredClassName={`right-0 ${isAllScreenHigh ? 'h-[calc(100vh-9.5rem)] max-h-[calc(100vh-9.5rem)]' : 'max-h-[80vh]'}`}
           onClose={() => setIsOpen(false)}
         >
           <div className="flex items-center gap-1 px-3 py-2 border-b border-border flex-shrink-0">
@@ -826,8 +826,19 @@ export function ProviderSelector() {
               }}
               onKeyDown={handleProviderSearchKeyDown}
               placeholder={t({ en: 'Search models...', fr: 'Rechercher des modèles...' })}
-              className="bg-transparent border-none outline-none text-sm text-text-primary w-full placeholder:text-text-muted"
+              className="bg-transparent border-none outline-none text-sm text-text-primary flex-1 min-w-0 placeholder:text-text-muted"
             />
+            <div
+              className="flex items-center gap-1 shrink-0"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                if ((e.target as HTMLElement).closest('button:not(:disabled), [role="button"]')) {
+                  setIsOpen(false)
+                }
+              }}
+            >
+              <PluginZone id="provider.selector.search.actions" className="flex items-center gap-1 shrink-0" />
+            </div>
           </div>
           <ScrollArea className="flex-1 min-h-0">
             <div>

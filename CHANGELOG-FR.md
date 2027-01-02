@@ -1,5 +1,167 @@
 # Journal des modifications
 
+## 3.29.1 - 2027-01-02
+
+### Corrections de bugs
+
+- **Les langages de bloc de code partiels ou inconnus ne cassent plus le rendu des messages** — un bloc markdown en streaming dont le langage est encore incomplet (`powers` avant `powershell`) retombe désormais en texte brut au lieu de lever une `ShikiError`, et un langage non chargeable est mémorisé pour que l'import échoué et son avertissement ne se produisent qu'une fois par flux.
+
+## 3.29.0 - 2027-01-02
+
+### Nouveautés
+
+- **Installation automatique des plugins par défaut au démarrage** — les entrées du registre marquées `"defaultInstalled": true` (Copilot, Headroom, Quota, Model Pricing, RTK, Codebase Memory, Pareto Line, Multi-Repo, Relay, Open Artifacts) sont installées une fois au premier démarrage en production et après une mise à jour, sans toucher aux plugins déjà installés, déjà désactivés, ni à leurs réglages.
+- **Interrupteur pour désactiver ces installations** — Paramètres → Plugins expose **Installer les plugins recommandés** ; les plugins traités sont mémorisés dans le réglage `plugin.defaultsApplied`, et une installation en échec est retentée au démarrage suivant.
+- **Rafraîchissement en direct de la liste des plugins** — un nouvel événement WebSocket `plugins.changed` force les interfaces ouvertes à recharger les plugins installés, leurs sections de réglages et les diagnostics.
+
+### Corrections de bugs
+
+- **Les installations à moitié terminées ne restent plus** — un build en échec ou un manifeste de plugin refusé supprime désormais le dossier `plugins/<repo>` partiellement cloné au lieu de le laisser passer pour installé au scan suivant.
+
+## 3.28.12 - 2027-01-02
+
+### Corrections de bugs
+
+- **Correction du clic sur les points de la minimap** — désactive l’auto-scroll via `onBeforeJump` (`onScrollToTop`), utilise `viewport.scrollTo()` pour OverlayScrollbars au lieu de `scrollIntoView()`, et émet `FEED_REVEAL_EVENT` pour monter les anciens messages virtualisés avant d’y scroller.
+
+## 3.28.11 - 2027-01-02
+
+### Corrections de bugs
+
+- **Centrage de la minimap et exclusion des messages internes** — le rail `ConversationMinimap` est centré dans la gouttière droite (`right-2.5` avec `sm:pr-6` dans `MessageList.tsx`) et `isConversationUserMessage()` exclut désormais les messages `auto-prompt`, `workflow-started`, `task-completed` et `<system-reminder>`.
+
+## 3.28.10 - 2027-01-02
+
+### Corrections de bugs
+
+- **Évite le chevauchement des points de la minimap sur les messages** — le rail `ConversationMinimap` est rapproché du bord droit (`right-0.5 px-0.5`) et une gouttière droite dédiée (`sm:pr-5`) est réservée dans `MessageList.tsx` dès qu’il y a au moins 2 messages utilisateur.
+
+## 3.28.9 - 2027-01-02
+
+### Améliorations
+
+- **Ajout d’une minimap de navigation de conversation à droite du chat** — le nouveau composant `ConversationMinimap.tsx` monté dans `MessageList.tsx` affiche un rail vertical de repères dès qu’une conversation comporte au moins 2 messages utilisateur, met en évidence le tour visible pendant le scroll, affiche une carte d’aperçu à gauche au survol (prompt, début de réponse assistant, compteur `X sur Y` et heure), et fait défiler fluidement vers le message cliqué.
+
+## 3.28.8 - 2027-01-02
+
+### Corrections de bugs
+
+- **Fermeture automatique du sélecteur de modèles au clic sur un bouton d’action** — cliquer sur un bouton actif dans `provider.selector.search.actions` (ex. Pareto Line) ferme désormais le menu déroulant `ProviderSelector` après déclenchement de l’action du plugin afin de ne pas masquer la modale ouverte.
+
+## 3.28.7 - 2027-01-02
+
+### Améliorations
+
+- **Aperçu du changelog dans la modale de mise à jour** — `AutoUpdateModal.tsx` charge désormais les notes de version depuis GitHub (`CHANGELOG-FR.md` en français, `CHANGELOG.md` sinon) et affiche toutes les versions entre `current` et `latest` avant la mise à jour.
+- **Bouton crayon déplacé dans le menu Danger Level** — le crayon ouvrant **Personnalisations → Niveau de danger par défaut** apparaît maintenant à droite de **Whitelist** et **Whitelist Only** à l’intérieur de `DropdownMenu`.
+
+### Corrections de bugs
+
+- **Évite le crash de `PluginZone` sur les boutons plugin sans `label`** — `DeclarativeRenderer.tsx` protège désormais `localize(node.label)` quand `node.label` est absent, ce qui corrige le bouton Pareto Line masqué dans `provider.selector.search.actions`.
+
+## 3.28.6 - 2027-01-02
+
+### Corrections de bugs
+
+- **Correction de l’affichage et du clic sur les boutons plugin dans la barre de recherche des modèles** — passage de l’`<input>` de `w-full` à `flex-1 min-w-0` dans `ProviderSelector.tsx` pour que le bouton (ex. Pareto Line) reste toujours visible à droite, et `onMouseDown` `preventDefault()` pour éviter que la liste ne se ferme au clic.
+
+## 3.28.5 - 2027-01-02
+
+### Améliorations
+
+- **Ajout de la zone plugin `provider.selector.search.actions`** — permet aux plugins d’afficher un bouton d’action rapide à droite du champ **Rechercher des modèles...** dans `ProviderSelector.tsx` (utilisé par `openfox-pareto-line`).
+- **`openfox-pareto-line` marqué comme installé par défaut** — ajout de `"defaultInstalled": true` dans `plugins-registry.json`.
+
+## 3.28.4 - 2027-01-02
+
+### Corrections de bugs
+
+- **Liste des modèles toujours au premier plan** — passage du `z-index` de `DropdownPanel` à `z-[100]` (backdrop modal `z-[90]`) et ajustement de la hauteur plein écran de `ProviderSelector` de `calc(100vh - 6.5rem)` à `calc(100vh - 9.5rem)` pour que le haut de la liste ne soit plus caché derrière le header.
+
+## 3.28.3 - 2027-01-02
+
+### Améliorations
+
+- **Support natif de la touche macOS `§` en raccourci global** — `keyboardEventToAccelerator()` accepte désormais la touche ISO `§` / `±` (`IntlBackslash`), gérée nativement par `openfox-desktop v0.3.1+` via `CGEventTap`.
+
+## 3.28.2 - 2027-01-02
+
+### Corrections de bugs
+
+- **Correction du faux conflit `uiPanel 'quota-modal'`** — `PluginRegistry.register()` respecte désormais un `pluginId` explicite identique au propriétaire lors des mises à jour asynchrones (empêchant `openfox-google-antigravity` de passer en `Error` quand `openfox-quota` rafraîchit sa modale).
+- **Complétion de `CHANGELOG-FR.md` et sécurisation de l’étape `Notify Teams`** — ajout des sections manquantes (`3.27.4`–`3.28.2`) et ajout de `continue-on-error: true` sur `Notify Teams` dans le workflow `Publish`.
+
+## 3.28.1 - 2027-01-02
+
+### Corrections de bugs
+
+- **Section des microphones désactivés dans Dictée vocale** — retirer un micro de la liste de priorité le déplace désormais dans une section **Microphones désactivés / disponibles** avec un bouton **Réactiver**.
+- **Validation des raccourcis globaux non-ASCII (ex. `§`)** — `keyboardEventToAccelerator()` utilise `event.code` sur claviers AZERTY/ISO et rejette proprement les touches non supportées par Electron.
+
+## 3.28.0 - 2027-01-02
+
+### Nouveautés
+
+- **Onglet Dictée vocale (Speech to Text) dans les Paramètres globaux** — affichage du modèle `tinyasr` actif, choix de la langue (détection auto ou forcée), chargement au clic ou au démarrage, et priorité des microphones avec les micros débranchés en gris.
+- **Bridge de dictée globale pour OpenFox Desktop** — raccourcis globaux configurables, overlay flottant `Dictate`, copie presse-papiers et collage automatique dans le champ actif.
+
+### Corrections de bugs
+
+- **Préservation des données des plugins lors des réinstallations GitHub/locales** — `install.ts` sauvegarde et restaure `credentials.json`, `credentials.key`, `settings.json`, `*.db`/`*.sqlite*` et `data/` pour ne plus perdre les comptes connectés.
+
+## 3.27.11 - 2027-01-02
+
+### Corrections de bugs
+
+- **Rechargement automatique avec ressources fraîches après mise à jour** — `App.tsx` recharge automatiquement la page si le serveur redémarre sur une nouvelle version, pour afficher immédiatement la nouvelle interface et la modale **Nouveautés**.
+- **Modèles toujours visibles dans Edit Provider pour Google Antigravity** — `ProviderModal.tsx` affiche toujours **Add model manually** et **Selected Models** pour un provider existant ou `google-antigravity-transport`.
+- **Correction des tests `SessionPane.test.tsx`**.
+
+## 3.27.10 - 2027-01-02
+
+### Corrections de bugs
+
+- **Affichage instantané des comptes dans Edit Provider** — `provider.modal.auth` contourne la file d’attente des RPC de fond (`MAX_CONCURRENT_BACKGROUND_RPCS = 2`) et réagit immédiatement aux push `plugin.ui_state`.
+- **Correction des tests `Header.test.tsx`**.
+
+## 3.27.9 - 2027-01-02
+
+### Corrections de bugs
+
+- **Formatage Prettier de `Header.tsx`** et mise à jour de `CHANGELOG.md`.
+
+## 3.27.8 - 2027-01-02
+
+### Corrections de bugs
+
+- **Cards plugins en pleine largeur** — description, avertissements et tags utilisent toute la largeur de la card dans `PluginsTab.tsx`.
+
+## 3.27.7 - 2027-01-02
+
+### Corrections de bugs
+
+- **Correction TypeScript dans `DangerLevelSelector.tsx`**.
+
+## 3.27.6 - 2027-01-02
+
+### Améliorations
+
+- **Bouton Paramètres (rouage) placé tout à droite du header** (juste avant **Logout** s’il est affiché).
+
+## 3.27.5 - 2027-01-02
+
+### Améliorations
+
+- **Bouton navigateur intégré déplacé dans le header de conversation** (`SessionPane.tsx`).
+- **Bouton Logout tout à droite et masqué sans mot de passe**.
+- **Sélecteur Danger Level migré vers `DropdownMenu`** (mode `dangerous` en rouge + bouton crayon vers **Default Danger Level** pour `whitelist`/`whitelist_only`).
+
+## 3.27.4 - 2027-01-02
+
+### Corrections de bugs
+
+- **`browser.openLinksIn` par défaut passé à `external`** (navigateur par défaut de l’OS).
+
 ## 3.27.3 - 2027-01-02
 
 ### Corrections de bugs

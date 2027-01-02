@@ -551,7 +551,7 @@ export function DeclarativeRenderer({ node, values = {}, context = {} }: Declara
 
     case 'button': {
       const Icon = node.icon ? pluginIcon(node.icon) : null
-      const labelText = localize(node.label)
+      const labelText = node.label ? localize(node.label) : ''
       const isGhost = node.variant === 'ghost'
       const isPill = node.variant === 'pill'
       const showLabel = Boolean(labelText && (!isGhost || !Icon))

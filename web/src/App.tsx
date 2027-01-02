@@ -49,9 +49,17 @@ import { UpdateBanner } from './components/UpdateBanner'
 import { PluginPanelHost } from './components/plugins/PluginPanelHost'
 import { NotificationToasts } from './components/notifications/NotificationToasts'
 import { ChangelogModal } from './components/ChangelogModal'
+import { GlobalSpeechBridge } from './components/GlobalSpeechBridge'
 import { InstallApmModal } from './components/InstallApmModal'
 import { clearApmInstallLink, parseApmInstallLink, type ApmInstallLink } from './lib/apm-install-link'
-import { getStoredLastVersion, getStoredPreviousVersion, isVersionNewerThan, trackVersion } from './lib/versionTracking'
+import {
+  getStoredLastVersion,
+  getStoredPreviousVersion,
+  isVersionNewerThan,
+  stampPreviousVersion,
+  trackVersion,
+} from './lib/versionTracking'
+import { reloadWithFreshAssets } from './lib/pwa-reload'
 
 function LoadingSpinner() {
   return (
@@ -187,10 +195,33 @@ function App() {
   const hasToken = hasStoredToken()
 
   const [configFetched, setConfigFetched] = useState(false)
+  const bootVersionRef = useRef<string | null>(null)
+  const reloadingForVersionRef = useRef(false)
 
   useEffect(() => {
     if (connectionStatus === 'connected' || hasToken) {
       fetchConfig().then(() => {
+        const serverVersion = readConfig()?.version ?? null
+        if (bootVersionRef.current === null && serverVersion) {
+          bootVersionRef.current = serverVersion
+        } else if (
+          serverVersion &&
+          bootVersionRef.current &&
+          serverVersion !== bootVersionRef.current &&
+          !reloadingForVersionRef.current
+        ) {
+          // The server restarted on a new version while this tab remained open
+          // (e.g. after an in-app update where Settings closed early): reload
+          // with fresh assets so the new UI and "What's New" modal appear right away.
+          reloadingForVersionRef.current = true
+          if (isVersionNewerThan(serverVersion, bootVersionRef.current)) {
+            stampPreviousVersion(bootVersionRef.current)
+            localStorage.setItem('openfox_updated_to', serverVersion)
+            localStorage.setItem('update_pending', 'true')
+          }
+          void reloadWithFreshAssets()
+          return
+        }
         setConfigFetched(true)
         applyLocale(readConfig()?.locale)
         // Warm the settings cache in one batched request (write-through into
@@ -203,6 +234,11 @@ function App() {
           SETTINGS_KEYS.DISPLAY_CUSTOM_CSS,
           SETTINGS_KEYS.KEYBINDINGS,
           SETTINGS_KEYS.FEATURES_PER_SESSION_MCP,
+          SETTINGS_KEYS.SPEECH_LANGUAGE,
+          SETTINGS_KEYS.SPEECH_LOAD_MODE,
+          SETTINGS_KEYS.SPEECH_INPUT_DEVICES,
+          SETTINGS_KEYS.SPEECH_GLOBAL_ENABLED,
+          SETTINGS_KEYS.SPEECH_GLOBAL_SHORTCUTS,
         ])
         void mcpServersResource.refresh()
       })
@@ -577,6 +613,7 @@ function App() {
       <UpdateBanner />
       <PluginPanelHost />
       <NotificationToasts />
+      <GlobalSpeechBridge enabled={configFetched} />
       {apmInstallLink && connectionStatus === 'connected' && !showPasswordModal ? (
         <InstallApmModal link={apmInstallLink} onClose={() => setApmInstallLink(null)} />
       ) : null}

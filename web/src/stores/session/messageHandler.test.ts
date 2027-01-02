@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { waitFor } from '@testing-library/react'
 
 vi.stubGlobal('requestAnimationFrame', (cb: () => void) => setTimeout(cb, 0))
 vi.stubGlobal('cancelAnimationFrame', (id: number) => clearTimeout(id))
@@ -1241,5 +1242,21 @@ describe('chat.tool_preparing handler', () => {
     const preparing2 = useSessionStore.getState().panes['session-1']?.messages[0]?.preparingToolCalls?.[0]
     expect(preparing2?.editContext).toEqual(editContext)
     expect(preparing2?.arguments).toBe('{"path":"a.ts","old_string":"a","new_string":"b"}')
+  })
+})
+
+describe('plugins.changed handler', () => {
+  it('refetches the cached plugin lists', async () => {
+    const useSessionStore = await loadSessionStore()
+    const { load, snapshot } = await import('../../lib/resourceCache')
+
+    const fetcher = vi.fn(async () => ({ plugins: [] }))
+    load('plugins:list', fetcher)
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1))
+
+    useSessionStore.getState().handleServerMessage({ type: 'plugins.changed', payload: {} })
+
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2))
+    expect(snapshot('plugins:list').data).toEqual({ plugins: [] })
   })
 })

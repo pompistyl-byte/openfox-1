@@ -428,4 +428,21 @@ describe('PluginsTab', () => {
 
     expect(useNotificationSettingsStore.getState().settings.pluginAutoUpdateEnabled).toBe(true)
   })
+
+  it('offers a toggle to turn the recommended plugin installs off', async () => {
+    useNotificationSettingsStore.setState({
+      settings: { ...DEFAULT_SETTINGS, pluginDefaultInstallEnabled: true },
+      loaded: true,
+    })
+    render(<PluginsTab />)
+
+    const toggle = screen.getByRole('switch', { name: 'Install recommended plugins' })
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+
+    await userEvent.setup().click(toggle)
+
+    await waitFor(() =>
+      expect(useNotificationSettingsStore.getState().settings.pluginDefaultInstallEnabled).toBe(false),
+    )
+  })
 })

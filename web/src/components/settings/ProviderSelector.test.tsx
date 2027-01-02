@@ -2824,7 +2824,7 @@ describe('ProviderSelector search mode (AC 0-5)', () => {
     await user.click(screen.getByRole('button'))
 
     const dropdown = screen.getByPlaceholderText('Search models...').closest('div[class*="absolute bottom-full"]')
-    expect(dropdown?.className).toContain('h-[calc(100vh-6.5rem)]')
+    expect(dropdown?.className).toContain('h-[calc(100vh-9.5rem)]')
   })
 
   it('collapses provider model lists on open when collapseProvidersByDefault is true', async () => {
