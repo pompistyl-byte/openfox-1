@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 3.28.10 - 2027-01-02
+
+### Corrections de bugs
+
+- **Évite le chevauchement des points de la minimap sur les messages** — le rail `ConversationMinimap` est rapproché du bord droit (`right-0.5 px-0.5`) et une gouttière droite dédiée (`sm:pr-5`) est réservée dans `MessageList.tsx` dès qu’il y a au moins 2 messages utilisateur.
+
 ## 3.28.9 - 2027-01-02
 
 ### Améliorations

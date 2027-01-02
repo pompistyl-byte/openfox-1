@@ -187,7 +187,7 @@ export const ConversationMinimap = memo(function ConversationMinimap({
       ref={railRef}
       aria-label={t({ en: 'Conversation turns', fr: 'Navigation dans la conversation' })}
       data-testid="conversation-minimap"
-      className="hidden sm:flex flex-col items-center justify-center gap-[5px] py-2 px-1 absolute right-2 top-1/2 -translate-y-1/2 z-20 max-h-[75%] select-none"
+      className="hidden sm:flex flex-col items-center justify-center gap-[5px] py-2 px-0.5 absolute right-0.5 top-1/2 -translate-y-1/2 z-20 max-h-[75%] select-none"
       onMouseLeave={() => setHoveredIndex(null)}
     >
       {hoveredTurn && (
@@ -229,7 +229,7 @@ export const ConversationMinimap = memo(function ConversationMinimap({
             onClick={() => handleSelect(idx)}
             onMouseEnter={(e) => handleMouseEnter(idx, e)}
             onFocus={() => setHoveredIndex(idx)}
-            className="flex items-center justify-center w-3.5 h-2.5 shrink-0 cursor-pointer focus:outline-none group/dot"
+            className="flex items-center justify-center w-3 h-2.5 shrink-0 cursor-pointer focus:outline-none group/dot"
           >
             <span
               className={`block transition-all duration-150 ${

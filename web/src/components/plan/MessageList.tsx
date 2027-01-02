@@ -1,4 +1,4 @@
-import { memo, useState, useRef, useCallback, useEffect, useLayoutEffect, type ReactNode } from 'react'
+import { memo, useMemo, useState, useRef, useCallback, useEffect, useLayoutEffect, type ReactNode } from 'react'
 import type { OverlayScrollbarsComponentRef } from 'overlayscrollbars-react'
 import { ScrollArea } from '../shared/ScrollArea'
 import type { ScrollbarGestureKind } from '../shared/ScrollArea'
@@ -238,6 +238,17 @@ export const MessageList = memo(function MessageList({
     getViewport()?.scrollTo({ top: 0, behavior: 'smooth' })
   }, [getViewport, onScrollToTop])
 
+  const hasMinimap = useMemo(() => {
+    let count = 0
+    for (const item of displayItems) {
+      if (item.type === 'message' && item.message.role === 'user' && item.message.content?.trim()) {
+        count++
+        if (count >= 2) return true
+      }
+    }
+    return false
+  }, [displayItems])
+
   return (
     <div className="relative flex-1 min-w-0 group">
       <ScrollArea
@@ -246,7 +257,7 @@ export const MessageList = memo(function MessageList({
         className="absolute inset-0 bg-primary"
         onScrollbarGesture={onScrollbarGesture}
       >
-        <div className="flex min-h-full flex-col">
+        <div className={`flex min-h-full flex-col ${hasMinimap ? 'sm:pr-5' : ''}`}>
           <div className="pt-4">
             {hiddenCount > 0 && (
               <div className="px-2 @md:px-4 pb-2 space-y-1">

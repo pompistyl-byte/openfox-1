@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.28.10 - 2027-01-02
+
+### Bug Fixes
+
+- **Prevented conversation minimap dots from overlapping messages** — moved the `ConversationMinimap` rail closer to the right edge (`right-0.5 px-0.5`) and reserved a dedicated right gutter (`sm:pr-5`) in `MessageList.tsx` when 2+ user messages are present.
+
 ## 3.28.9 - 2027-01-02
 
 ### Enhancements
