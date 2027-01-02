@@ -666,6 +666,30 @@ export async function executeWorkflow(
 
     let stepOutcome: StepOutcome | null = null
 
+    // Block the execution when a step cannot produce a result (exhausted LLM
+    // retry window, or a sub-agent that ended without a verdict). Nothing is
+    // rolled back: failed attempts were buffered in streamLLMPure and never
+    // touched history. The step prompt stays in place so a user retry (resume)
+    // reuses the exact same context.
+    const blockOnLLMFailure = (errorMessage: string): OrchestratorResult => {
+      sessionManager.setPhase(sessionId, 'blocked')
+      if (executionId) {
+        sessionManager.blockWorkflow(
+          sessionId,
+          executionId,
+          workflow.metadata.id,
+          workflow.metadata.name,
+          workflow.metadata.color,
+        )
+      }
+      const reason = `Step "${step.name}" failed: ${errorMessage}`
+      return {
+        finalAction: { type: 'BLOCKED', reason, blockedCriteria: [] },
+        iterations,
+        totalTime: (performance.now() - startTime) / 1000,
+      }
+    }
+
     // Execute step
     switch (step.type) {
       case 'agent': {
@@ -724,29 +748,6 @@ export async function executeWorkflow(
           )
 
           emitWorkflowMessage(eventStore, sessionId, nudgeContent, currentWindowMessageOptions, onMessage)
-        }
-
-        // Block the execution when the LLM retry window is exhausted. Nothing
-        // is rolled back: failed attempts were buffered in streamLLMPure and
-        // never touched history. The step prompt stays in place so a user
-        // retry (resume) reuses the exact same context.
-        const blockOnLLMFailure = (errorMessage: string): OrchestratorResult => {
-          sessionManager.setPhase(sessionId, 'blocked')
-          if (executionId) {
-            sessionManager.blockWorkflow(
-              sessionId,
-              executionId,
-              workflow.metadata.id,
-              workflow.metadata.name,
-              workflow.metadata.color,
-            )
-          }
-          const reason = `Step "${step.name}" failed: ${errorMessage}`
-          return {
-            finalAction: { type: 'BLOCKED', reason, blockedCriteria: [] },
-            iterations,
-            totalTime: (performance.now() - startTime) / 1000,
-          }
         }
 
         const turnMetrics = new TurnMetrics()
@@ -876,6 +877,21 @@ export async function executeWorkflow(
           resumeConsumed = true
         }
         const outcome = await runSubAgentChild(subStep, childDeps)
+        // A failed sub-agent step with no output content (e.g. a verifier that
+        // hit the output limit and never produced a verdict) must not fall
+        // through to the step's `always` transition: that silently loops
+        // build <-> verify with no findings and no error. Block the execution
+        // with a clear reason unless the step goal is already satisfied
+        // (all criteria passed — the normal verify -> code review path).
+        if (outcome.result === 'failure' && !outcome.output?.['content']) {
+          const criteria = sessionManager.requireSession(sessionId).metadataEntries['criteria'] ?? []
+          const allPassed = criteria.length > 0 && criteria.every((entry) => entry.status === 'passed')
+          if (!allPassed) {
+            return blockOnLLMFailure(
+              `${subStep.subAgentType} sub-agent ended without a result: ${outcome.output?.['error'] ?? 'no result returned'}`,
+            )
+          }
+        }
         lastStepOutput = outcome.output
         stepOutcome = { result: outcome.result, output: lastStepOutput }
         break

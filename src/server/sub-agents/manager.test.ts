@@ -260,6 +260,52 @@ describe('SubAgentManager', () => {
     expect((contextResetEvents[0]?.data as any).content).toContain('Fresh Context')
   })
 
+  it('reports a verifier that ends without a verdict as failure, not success', async () => {
+    const mockSessionManager = createMockSessionManager()
+
+    // A verifier turn that keeps producing plain text and never calls
+    // return_value — mirrors a real turn truncated at the output limit while
+    // the model is still reasoning. The agent loop nudges up to 10 times,
+    // then the turn ends with no result at all.
+    const noVerdictClient = {
+      getModel: () => 'test-model',
+      setModel: () => {},
+      getProfile: () => ({ contextWindow: 128000, supportsVision: false, supportsThinking: false }),
+      getBackend: () => 'ollama' as const,
+      setBackend: () => {},
+      stream: async function* () {
+        yield { type: 'text_delta', content: 'Still thinking...' }
+        yield {
+          type: 'done',
+          response: {
+            id: 'mock-2',
+            content: 'Still thinking...',
+            thinkingContent: '',
+            toolCalls: [],
+            finishReason: 'stop',
+            usage: { promptTokens: 50, completionTokens: 30, totalTokens: 80 },
+          },
+        }
+      },
+    } as unknown as LLMClientWithModel
+
+    const result = await executeSubAgent({
+      subAgentType: 'verifier',
+      prompt: 'Verify the criteria.',
+      sessionManager: mockSessionManager,
+      sessionId: 'test-session',
+      llmClient: noVerdictClient,
+      toolRegistry: createMockToolRegistry(),
+      turnMetrics: createMockTurnMetrics(),
+      statsIdentity: TEST_STATS_IDENTITY,
+    })
+
+    // No verdict -> 'failure' so the workflow executor can surface it instead
+    // of treating the step as successful and looping build <-> verify.
+    expect(result.content).toBe('')
+    expect(result.result).toBe('failure')
+  })
+
   it('appends auto-loaded skill instructions to the sub-agent system prompt', async () => {
     const mockSessionManager = createMockSessionManager()
     const client = createMockLLMClient()

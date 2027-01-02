@@ -415,6 +415,107 @@ describe('agentLoop integration', () => {
     expect(truncatedEvents.length).toBeGreaterThanOrEqual(1)
   })
 
+  it('nudges a sub-agent for return_value when truncation retries are exhausted', async () => {
+    const append = vi.fn()
+
+    ;(consumeStreamGenerator as any).mockResolvedValue(
+      makeStreamResult({ finishReason: 'length', toolCalls: [], usage: { promptTokens: 100, completionTokens: 50 } }),
+    )
+
+    await runTopLevelAgentLoop(
+      makeConfig({ append, mode: 'verifier', requireReturnValue: true, breakOnReturnValue: true }),
+      turnMetrics,
+    )
+
+    // 3 truncation retries + exhausted round + 2 wrap-up nudges + final round
+    expect(consumeStreamGenerator).toHaveBeenCalledTimes(6)
+    // The wrap-up nudge asks for a (partial) verdict instead of ending silently
+    const wrapUp = append.mock.calls.filter(
+      (args: unknown[]) =>
+        (args[0] as any).type === 'message.start' &&
+        String((args[0] as any).data?.content ?? '').includes('Wrap up NOW'),
+    )
+    expect(wrapUp.length).toBe(2)
+    // After the nudge budget is spent, the turn still ends as truncated
+    const truncatedEvents = append.mock.calls.filter(
+      (args: unknown[]) => (args[0] as any).type === 'chat.done' && (args[0] as any).data?.reason === 'truncated',
+    )
+    expect(truncatedEvents.length).toBe(1)
+  })
+
+  it('hard-stops a sub-agent turn when the wall-clock budget is exhausted', async () => {
+    const append = vi.fn()
+    let now = Date.now()
+    const dateSpy = vi.spyOn(Date, 'now').mockImplementation(() => now)
+
+    ;(consumeStreamGenerator as any).mockResolvedValue(
+      makeStreamResult({ content: 'still working', finishReason: 'stop' }),
+    )
+
+    const loop = runTopLevelAgentLoop(
+      makeConfig({
+        append,
+        mode: 'verifier',
+        requireReturnValue: true,
+        breakOnReturnValue: true,
+        subAgentMetadata: { subAgentId: 'sub-1', subAgentType: 'verifier', subAgentName: 'Verifier' },
+      }),
+      turnMetrics,
+    )
+    // Jump past the hard budget before the first loop iteration runs the LLM.
+    now += 13 * 60_000
+    await loop
+
+    // No LLM call was paid for, the turn ends with a visible reason
+    expect(consumeStreamGenerator).not.toHaveBeenCalled()
+    const budget = append.mock.calls.filter(
+      (args: unknown[]) =>
+        (args[0] as any).type === 'message.start' &&
+        String((args[0] as any).data?.content ?? '').includes('Sub-agent budget exhausted'),
+    )
+    expect(budget.length).toBe(1)
+    const chatDone = append.mock.calls.filter((args: unknown[]) => (args[0] as any).type === 'chat.done')
+    expect(chatDone).toHaveLength(1)
+    expect((chatDone[0]![0] as any).data.reason).toBe('truncated')
+
+    dateSpy.mockRestore()
+  })
+
+  it('nudges a sub-agent once when the soft budget is reached, then hard-stops', async () => {
+    const append = vi.fn()
+    let now = Date.now()
+    const dateSpy = vi.spyOn(Date, 'now').mockImplementation(() => now)
+
+    // Each LLM round consumes 9 simulated minutes, so the soft budget (8 min)
+    // is crossed between rounds and the hard budget (12 min) shortly after.
+    ;(consumeStreamGenerator as any).mockImplementation(async () => {
+      now += 9 * 60_000
+      return makeStreamResult({ content: 'working', finishReason: 'stop' })
+    })
+
+    await runTopLevelAgentLoop(
+      makeConfig({
+        append,
+        mode: 'verifier',
+        requireReturnValue: true,
+        breakOnReturnValue: true,
+        subAgentMetadata: { subAgentId: 'sub-1', subAgentType: 'verifier', subAgentName: 'Verifier' },
+      }),
+      turnMetrics,
+    )
+
+    const soft = append.mock.calls.filter(
+      (args: unknown[]) =>
+        (args[0] as any).type === 'message.start' &&
+        String((args[0] as any).data?.content ?? '').includes('budget nearly exhausted'),
+    )
+    expect(soft.length).toBe(1)
+    const chatDone = append.mock.calls.filter((args: unknown[]) => (args[0] as any).type === 'chat.done')
+    expect(chatDone.length).toBeGreaterThanOrEqual(1)
+
+    dateSpy.mockRestore()
+  })
+
   it('breaks loop immediately when step_done is called', async () => {
     const append = vi.fn()
     const toolCall: ToolCall = { id: 'call-1', name: 'step_done', arguments: {} }

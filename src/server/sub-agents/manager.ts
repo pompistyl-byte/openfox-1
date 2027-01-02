@@ -442,10 +442,14 @@ export async function executeSubAgent(options: SubAgentExecutionOptions): Promis
 
   logger.debug('Sub-agent execution complete', { subAgentType, subAgentId })
 
+  // A verifier that ends without a verdict (e.g. the output limit was hit
+  // mid-reasoning) must not be reported as a success: the workflow would bounce
+  // back to build with no findings and no error, silently looping build <-> verify.
+  // 'failure' lets the executor surface it (see the sub_agent guard in executor.ts).
   return {
     ...buildSubAgentResult(
       loopResult.returnValueContent,
-      loopResult.returnValueResult ?? (subAgentType !== 'verifier' ? 'success' : undefined),
+      loopResult.returnValueResult ?? (subAgentType !== 'verifier' ? 'success' : 'failure'),
     ),
     subAgentId,
     ...(resumed || options.isResuming ? { resumed: true } : {}),

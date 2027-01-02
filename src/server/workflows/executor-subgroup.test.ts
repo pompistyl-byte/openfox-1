@@ -331,4 +331,30 @@ describe('executeWorkflow sub-group slices', () => {
     expect(resumed.finalAction).toHaveProperty('type', 'DONE')
     expect(subAgentTypes).toEqual(['verifier', 'code_reviewer'])
   })
+
+  it('blocks instead of looping when the verifier ends without a verdict', async () => {
+    const criteria: MetadataEntry[] = [{ id: 'c1', description: 'Test', status: 'pending' }]
+    const { mockSessionManager, options } = makeHarness(criteria)
+
+    // Build marks the criterion completed, but the verifier turn dies without
+    // producing a verdict (truncated at max reasoning -> result 'failure',
+    // empty content). Without a guard, verify -> build -> verify would loop
+    // until maxIterations with no progress and never reach code review.
+    vi.mocked(runAgentTurn).mockImplementation(
+      async (_opts: any, _metrics: any, _agentId: string, _append: any, extra: any) => {
+        criteria[0]!.status = 'completed'
+        extra?.onToolExecuted?.({ name: 'step_done', arguments: {} }, { success: true, output: '' })
+        return { returnValueResult: 'completed', returnValueContent: '' }
+      },
+    )
+    vi.mocked(executeSubAgent).mockImplementation(async () => ({ content: '', result: 'failure' }))
+
+    const result = await executeWorkflow(makeWorkflow(), options, 'verify')
+
+    expect(result.finalAction).toHaveProperty('type', 'BLOCKED')
+    expect(String((result.finalAction as { reason?: string }).reason)).toContain(
+      'verifier sub-agent ended without a result',
+    )
+    expect(mockSessionManager.blockWorkflow).toHaveBeenCalled()
+  })
 })
