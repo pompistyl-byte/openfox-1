@@ -507,11 +507,13 @@ export function PluginsTab() {
   const notificationSettings = useNotificationSettingsStore((s) => s.settings)
   const notificationSettingsLoaded = useNotificationSettingsStore((s) => s.loaded)
   const updatePluginAutoUpdate = useNotificationSettingsStore((s) => s.updatePluginAutoUpdate)
+  const updatePluginDefaultInstall = useNotificationSettingsStore((s) => s.updatePluginDefaultInstall)
   const loadNotificationSettings = useNotificationSettingsStore((s) => s.load)
   useEffect(() => {
     loadNotificationSettings()
   }, [loadNotificationSettings])
   const autoUpdateEnabled = notificationSettings.pluginAutoUpdateEnabled
+  const defaultInstallEnabled = notificationSettings.pluginDefaultInstallEnabled
   const { data: registry, loading: registryLoading, error: registryError } = useResource(pluginRegistryResource)
   const installedIds = new Set(plugins.map((plugin) => plugin.id))
   const [checking, setChecking] = useState(false)
@@ -596,6 +598,25 @@ export function PluginsTab() {
             disabled={!notificationSettingsLoaded}
             label={t({ en: 'Auto-update plugins', fr: 'Mise à jour auto des plugins' })}
             onClick={() => updatePluginAutoUpdate(!autoUpdateEnabled)}
+          />
+        </div>
+        <div className="flex items-start justify-between gap-3 mb-3">
+          <div className="min-w-0">
+            <div className="text-sm text-text-primary">
+              {t({ en: 'Install recommended plugins', fr: 'Installer les plugins recommandés' })}
+            </div>
+            <div className="text-xs text-text-muted mt-0.5">
+              {t({
+                en: 'On startup, install the plugins the registry flags as recommended. Plugins already installed or disabled are left untouched.',
+                fr: 'Au démarrage, installe les plugins signalés comme recommandés par le registre. Les plugins déjà installés ou désactivés ne sont pas modifiés.',
+              })}
+            </div>
+          </div>
+          <Toggle
+            enabled={defaultInstallEnabled}
+            disabled={!notificationSettingsLoaded}
+            label={t({ en: 'Install recommended plugins', fr: 'Installer les plugins recommandés' })}
+            onClick={() => updatePluginDefaultInstall(!defaultInstallEnabled)}
           />
         </div>
         {checkError ? <p className="text-xs text-accent-error mb-2">{checkError}</p> : null}

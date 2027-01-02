@@ -87,20 +87,29 @@ export async function installPluginFromGithub(githubUrl: string, pluginsDir: str
   const targetDir = join(pluginsDir, repo)
   const tmpDir = join(pluginsDir, `.${repo}-tmp-${Date.now()}`)
   const backupDir = join(pluginsDir, `.${repo}-state-${Date.now()}`)
+  let placed = false
+  let hasBackup = false
   try {
     await execFileP('git', ['clone', '--depth', '1', cloneUrl, tmpDir], {
       timeout: 60000,
       env: { ...process.env, ...(await buildProxyEnv()) },
     })
-    const hasBackup = await backupPluginState(targetDir, backupDir)
+    hasBackup = await backupPluginState(targetDir, backupDir)
     await rm(targetDir, { recursive: true, force: true })
     await rename(tmpDir, targetDir)
-    if (hasBackup) await restorePluginState(backupDir, targetDir)
+    placed = true
     await buildIfNeeded(targetDir)
+    if (hasBackup) await restorePluginState(backupDir, targetDir)
     return targetDir
   } catch (error) {
     await rm(tmpDir, { recursive: true, force: true })
-    await rm(backupDir, { recursive: true, force: true })
+    // A half-installed copy must not stay behind: it would look installed to
+    // the next scan (and to the default-plugin installer) without loading.
+    if (placed) await rm(targetDir, { recursive: true, force: true })
+    // Preserved user state (credentials, data) outlives the failed attempt:
+    // restored in place so the next install picks it up again.
+    if (hasBackup) await restorePluginState(backupDir, targetDir)
+    else await rm(backupDir, { recursive: true, force: true })
     throw error
   }
 }

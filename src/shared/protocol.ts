@@ -158,6 +158,7 @@ export type ServerMessageType =
   | 'plugin.notification_deleted' // Notification deleted (single or all)
   | 'plugin.ui_state' // Plugin published state for a declarative panel
   | 'plugin.ui_panel' // Plugin requested opening or closing a UI panel
+  | 'plugins.changed' // Installed plugin set changed (e.g. default plugins installed at startup)
   // Other
   | 'lsp.diagnostics'
   | 'error'

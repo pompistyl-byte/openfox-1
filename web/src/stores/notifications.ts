@@ -30,6 +30,7 @@ export interface NotificationSettings {
   pluginUpdateNotificationEnabled: boolean
   pluginUpdateCheckInterval: PluginUpdateInterval
   pluginAutoUpdateEnabled: boolean
+  pluginDefaultInstallEnabled: boolean
 
   // Per-event config (global defaults)
   events: Record<SoundEvent, EventNotificationConfig>
@@ -88,6 +89,7 @@ export const DEFAULT_SETTINGS: NotificationSettings = {
   pluginUpdateNotificationEnabled: PLUGIN_UPDATE_SETTINGS_DEFAULTS.pluginUpdateNotificationEnabled,
   pluginUpdateCheckInterval: PLUGIN_UPDATE_SETTINGS_DEFAULTS.pluginUpdateCheckInterval,
   pluginAutoUpdateEnabled: PLUGIN_UPDATE_SETTINGS_DEFAULTS.pluginAutoUpdateEnabled,
+  pluginDefaultInstallEnabled: true,
   events: {
     complete: { ...DEFAULT_EVENT_CONFIG },
     waiting_for_user: { ...DEFAULT_EVENT_CONFIG },
@@ -123,6 +125,7 @@ interface NotificationSettingsState {
   update: (settings: NotificationSettings) => void
   // Convenience: toggle plugin auto-update without writing defaults over unloaded settings
   updatePluginAutoUpdate: (enabled: boolean) => void
+  updatePluginDefaultInstall: (enabled: boolean) => void
   // Convenience: update a single event's config
   updateEvent: (event: SoundEvent, config: Partial<EventNotificationConfig>) => void
   // Convenience: update an agent override
@@ -170,6 +173,12 @@ export const useNotificationSettingsStore = create<NotificationSettingsState>((s
 
   updatePluginAutoUpdate: (enabled) => {
     const updated: NotificationSettings = { ...get().settings, pluginAutoUpdateEnabled: enabled }
+    set({ settings: updated })
+    persist(updated)
+  },
+
+  updatePluginDefaultInstall: (enabled) => {
+    const updated: NotificationSettings = { ...get().settings, pluginDefaultInstallEnabled: enabled }
     set({ settings: updated })
     persist(updated)
   },
@@ -225,6 +234,7 @@ function mergeWithDefaults(partial: Partial<NotificationSettings>): Notification
       partial.pluginUpdateNotificationEnabled ?? DEFAULT_SETTINGS.pluginUpdateNotificationEnabled,
     pluginUpdateCheckInterval: partial.pluginUpdateCheckInterval ?? DEFAULT_SETTINGS.pluginUpdateCheckInterval,
     pluginAutoUpdateEnabled: partial.pluginAutoUpdateEnabled ?? DEFAULT_SETTINGS.pluginAutoUpdateEnabled,
+    pluginDefaultInstallEnabled: partial.pluginDefaultInstallEnabled ?? DEFAULT_SETTINGS.pluginDefaultInstallEnabled,
     events: {
       complete: { ...DEFAULT_EVENT_CONFIG, ...partial.events?.complete },
       waiting_for_user: { ...DEFAULT_EVENT_CONFIG, ...partial.events?.waiting_for_user },

@@ -46,6 +46,7 @@ describe('sound integration', () => {
         pluginUpdateNotificationEnabled: true,
         pluginUpdateCheckInterval: '1h',
         pluginAutoUpdateEnabled: true,
+        pluginDefaultInstallEnabled: true,
         events: {
           complete: { soundEnabled: true, browserNotification: false, customSoundUrl: null },
           waiting_for_user: { soundEnabled: true, browserNotification: false, customSoundUrl: null },
