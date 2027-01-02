@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 3.28.11 - 2027-01-02
+
+### Corrections de bugs
+
+- **Centrage de la minimap et exclusion des messages internes** — le rail `ConversationMinimap` est centré dans la gouttière droite (`right-2.5` avec `sm:pr-6` dans `MessageList.tsx`) et `isConversationUserMessage()` exclut désormais les messages `auto-prompt`, `workflow-started`, `task-completed` et `<system-reminder>`.
+
 ## 3.28.10 - 2027-01-02
 
 ### Corrections de bugs

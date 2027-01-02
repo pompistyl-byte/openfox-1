@@ -23,6 +23,21 @@ function cleanPreviewText(raw: string, maxLen = 180): string {
   return `${collapsed.slice(0, maxLen).trimEnd()}…`
 }
 
+export function isConversationUserMessage(message: { role: string; content?: string; messageKind?: string }): boolean {
+  if (message.role !== 'user') return false
+  if (
+    message.messageKind === 'auto-prompt' ||
+    message.messageKind === 'workflow-started' ||
+    message.messageKind === 'task-completed'
+  ) {
+    return false
+  }
+  const trimmed = (message.content ?? '').trim()
+  if (!trimmed) return false
+  if (trimmed.startsWith('<system-reminder')) return false
+  return true
+}
+
 export function extractConversationTurns(displayItems: DisplayItem[]): ConversationTurn[] {
   const turns: ConversationTurn[] = []
   let current: ConversationTurn | null = null
@@ -31,6 +46,7 @@ export function extractConversationTurns(displayItems: DisplayItem[]): Conversat
     if (item.type !== 'message') continue
     const msg = item.message
     if (msg.role === 'user') {
+      if (!isConversationUserMessage(msg)) continue
       const userText = cleanPreviewText(msg.content || '', 160)
       if (!userText) continue
       current = {
@@ -187,7 +203,7 @@ export const ConversationMinimap = memo(function ConversationMinimap({
       ref={railRef}
       aria-label={t({ en: 'Conversation turns', fr: 'Navigation dans la conversation' })}
       data-testid="conversation-minimap"
-      className="hidden sm:flex flex-col items-center justify-center gap-[5px] py-2 px-0.5 absolute right-0.5 top-1/2 -translate-y-1/2 z-20 max-h-[75%] select-none"
+      className="hidden sm:flex flex-col items-center justify-center gap-[5px] py-2 px-0.5 absolute right-2.5 top-1/2 -translate-y-1/2 z-20 max-h-[75%] select-none"
       onMouseLeave={() => setHoveredIndex(null)}
     >
       {hoveredTurn && (
@@ -229,7 +245,7 @@ export const ConversationMinimap = memo(function ConversationMinimap({
             onClick={() => handleSelect(idx)}
             onMouseEnter={(e) => handleMouseEnter(idx, e)}
             onFocus={() => setHoveredIndex(idx)}
-            className="flex items-center justify-center w-3 h-2.5 shrink-0 cursor-pointer focus:outline-none group/dot"
+            className="flex items-center justify-center w-3.5 h-2.5 shrink-0 cursor-pointer focus:outline-none group/dot"
           >
             <span
               className={`block transition-all duration-150 ${

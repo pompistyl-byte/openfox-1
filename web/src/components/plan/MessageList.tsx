@@ -10,7 +10,7 @@ import { useSessionWorkdir } from '../../hooks/useSessionWorkdir'
 import { SCOPE_LABELS } from '../../lib/workflow-scope'
 import { useDisplaySettings } from '../../hooks/useDisplaySettings'
 import { ChatFeedItems } from './ChatFeedItems'
-import { ConversationMinimap } from './ConversationMinimap'
+import { ConversationMinimap, isConversationUserMessage } from './ConversationMinimap'
 import { CloseButton } from '../shared/CloseButton'
 import { Modal } from '../shared/Modal'
 import { ChevronUpIcon, InfoIcon } from '../shared/icons'
@@ -241,7 +241,7 @@ export const MessageList = memo(function MessageList({
   const hasMinimap = useMemo(() => {
     let count = 0
     for (const item of displayItems) {
-      if (item.type === 'message' && item.message.role === 'user' && item.message.content?.trim()) {
+      if (item.type === 'message' && isConversationUserMessage(item.message)) {
         count++
         if (count >= 2) return true
       }
@@ -257,7 +257,7 @@ export const MessageList = memo(function MessageList({
         className="absolute inset-0 bg-primary"
         onScrollbarGesture={onScrollbarGesture}
       >
-        <div className={`flex min-h-full flex-col ${hasMinimap ? 'sm:pr-5' : ''}`}>
+        <div className={`flex min-h-full flex-col ${hasMinimap ? 'sm:pr-6' : ''}`}>
           <div className="pt-4">
             {hiddenCount > 0 && (
               <div className="px-2 @md:px-4 pb-2 space-y-1">

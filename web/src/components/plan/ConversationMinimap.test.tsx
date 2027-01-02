@@ -25,6 +25,25 @@ describe('extractConversationTurns', () => {
       makeMsg('a1', 'assistant', 'First reply with **markdown**'),
       makeMsg('a1b', 'assistant', 'Second chunk ignored'),
       makeMsg('u2', 'user', '   '),
+      {
+        type: 'message',
+        message: {
+          id: 'sys-1',
+          role: 'user',
+          content: '<system-reminder>Plan Mode CRITICAL</system-reminder>',
+          timestamp: '2027-01-02T12:47:00.000Z',
+          messageKind: 'auto-prompt',
+        },
+      },
+      {
+        type: 'message',
+        message: {
+          id: 'sys-2',
+          role: 'user',
+          content: '<system-reminder>Legacy reminder</system-reminder>',
+          timestamp: '2027-01-02T12:47:00.000Z',
+        },
+      },
       makeMsg('u3', 'user', 'Second prompt'),
       makeMsg('a3', 'assistant', 'Second reply'),
     ]
