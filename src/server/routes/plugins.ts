@@ -1,14 +1,13 @@
 import { Router } from 'express'
-import { dirname, join, resolve, normalize, sep } from 'node:path'
-import { existsSync } from 'node:fs'
+import { join, resolve, normalize, sep } from 'node:path'
 import { readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
 import type { Config } from '../../shared/types.js'
 import { serverT } from '../i18n.js'
 import { openFolder } from '../utils/openFolder.js'
 import { getGlobalConfigDir } from '../../cli/paths.js'
 import { PluginHost } from '../plugins/host.js'
 import { parseGithubUrl } from '../plugins/install.js'
+import { readPluginCatalog } from '../plugins/catalog.js'
 
 interface Logger {
   debug: (message: string, context?: Record<string, unknown>) => void
@@ -76,12 +75,7 @@ export function createPluginRoutes(options: PluginRoutesOptions): Router {
       if (registryCache && now - registryCache.ts < 300_000) {
         return res.json({ plugins: registryCache.data })
       }
-      const moduleDir = dirname(fileURLToPath(import.meta.url))
-      let registryPath = resolve(moduleDir, '../plugins-registry.json')
-      if (!existsSync(registryPath)) {
-        registryPath = resolve(moduleDir, '../../../plugins-registry.json')
-      }
-      const data = JSON.parse(await readFile(registryPath, 'utf8'))
+      const data = await readPluginCatalog()
       registryCache = { data, ts: now }
       res.json({ plugins: data })
     } catch (err) {

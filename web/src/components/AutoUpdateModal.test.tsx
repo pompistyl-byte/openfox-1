@@ -14,6 +14,10 @@ vi.mock('../lib/api', () => ({
 const mockFetch = vi.fn()
 vi.stubGlobal('fetch', mockFetch)
 
+vi.mock('../lib/remote-changelog', () => ({
+  fetchPendingChangelog: vi.fn().mockResolvedValue(null),
+}))
+
 import { AutoUpdateModal } from './AutoUpdateModal'
 
 const VERSION_INFO = { current: '2.0.110', latest: '2.0.111' } as const

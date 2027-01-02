@@ -300,7 +300,14 @@ export class PluginHost {
 
   async installFromGithub(githubUrl: string): Promise<PluginDiagnostic> {
     const dir = await installPluginFromGithub(githubUrl, this.pluginsDir())
-    return this.installFromDirectory(dir)
+    try {
+      return await this.installFromDirectory(dir)
+    } catch (error) {
+      // Rejecting the package (missing OpenFox manifest) must not leave an
+      // unusable directory behind that later scans count as installed.
+      await rm(dir, { recursive: true, force: true })
+      throw error
+    }
   }
 
   async installFromNpm(packageName: string): Promise<PluginDiagnostic> {

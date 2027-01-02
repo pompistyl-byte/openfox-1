@@ -1,4 +1,4 @@
-import { memo, useState, useRef, useCallback, useEffect, useLayoutEffect, type ReactNode } from 'react'
+import { memo, useMemo, useState, useRef, useCallback, useEffect, useLayoutEffect, type ReactNode } from 'react'
 import type { OverlayScrollbarsComponentRef } from 'overlayscrollbars-react'
 import { ScrollArea } from '../shared/ScrollArea'
 import type { ScrollbarGestureKind } from '../shared/ScrollArea'
@@ -10,6 +10,7 @@ import { useSessionWorkdir } from '../../hooks/useSessionWorkdir'
 import { SCOPE_LABELS } from '../../lib/workflow-scope'
 import { useDisplaySettings } from '../../hooks/useDisplaySettings'
 import { ChatFeedItems } from './ChatFeedItems'
+import { ConversationMinimap, isConversationUserMessage } from './ConversationMinimap'
 import { CloseButton } from '../shared/CloseButton'
 import { Modal } from '../shared/Modal'
 import { ChevronUpIcon, InfoIcon } from '../shared/icons'
@@ -237,6 +238,17 @@ export const MessageList = memo(function MessageList({
     getViewport()?.scrollTo({ top: 0, behavior: 'smooth' })
   }, [getViewport, onScrollToTop])
 
+  const hasMinimap = useMemo(() => {
+    let count = 0
+    for (const item of displayItems) {
+      if (item.type === 'message' && isConversationUserMessage(item.message)) {
+        count++
+        if (count >= 2) return true
+      }
+    }
+    return false
+  }, [displayItems])
+
   return (
     <div className="relative flex-1 min-w-0 group">
       <ScrollArea
@@ -245,7 +257,7 @@ export const MessageList = memo(function MessageList({
         className="absolute inset-0 bg-primary"
         onScrollbarGesture={onScrollbarGesture}
       >
-        <div className="flex min-h-full flex-col">
+        <div className={`flex min-h-full flex-col ${hasMinimap ? 'sm:pr-6' : ''}`}>
           <div className="pt-4">
             {hiddenCount > 0 && (
               <div className="px-2 @md:px-4 pb-2 space-y-1">
@@ -440,6 +452,12 @@ export const MessageList = memo(function MessageList({
           </div>
         </div>
       </ScrollArea>
+
+      <ConversationMinimap
+        displayItems={displayItems}
+        scrollContainerRef={scrollContainerRef}
+        onBeforeJump={onScrollToTop}
+      />
 
       {isScrollable && scrolledPastTop && (
         <div className="absolute top-2 left-1/2 -translate-x-1/2 z-10 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-200">

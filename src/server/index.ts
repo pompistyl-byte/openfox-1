@@ -187,6 +187,10 @@ export async function createServerHandle(config: Config): Promise<ServerHandle> 
   // Get config directory for loading user items
   const configDir = getGlobalConfigDir(config.mode ?? 'production')
 
+  // Default plugin installs finish in the background, after the WebSocket server
+  // exists: nudge open UIs to refetch their plugin lists when that happens.
+  let announcePluginsChanged: () => void = () => {}
+
   // Discover provider plugins before creating transport-aware clients.
   const providerAdapters = new ProviderRegistry({
     mode: config.mode === 'development' ? 'development' : 'production',
@@ -229,6 +233,31 @@ export async function createServerHandle(config: Config): Promise<ServerHandle> 
     const resolved = providerAdapters.resolveProviders(startupProviders)
     providerManager.setProviders(resolved, config.defaultModelSelection ?? undefined)
   })
+
+  // Install the registry's `defaultInstalled` plugins once, after the initial
+  // scan. Additive and background: plugins already present are left untouched.
+  // A plugin installed here can register provider presets/adapters, so providers
+  // are re-resolved once the pass settles.
+  void pluginsReady
+    .then(async () => {
+      const { startDefaultPluginInstalls } = await import('./plugins/default-installer.js')
+      const result = await startDefaultPluginInstalls({
+        configDirectory: configDir,
+        mode: config.mode ?? 'production',
+        logger,
+        installedPackageNames: () => pluginHost.getDiagnostics().map((diagnostic) => diagnostic.packageName),
+        installFromGithub: (githubUrl) => pluginHost.installFromGithub(githubUrl),
+      })
+      if (result.installed.length === 0) return
+      providerManager.setProviders(
+        providerAdapters.resolveProviders(startupProviders),
+        config.defaultModelSelection ?? undefined,
+      )
+      announcePluginsChanged()
+    })
+    .catch((err) => {
+      logger.warn('Default plugin installation failed', { error: err instanceof Error ? err.message : String(err) })
+    })
 
   // Repair sessions still pinned to a provider that is gone (deleted before the delete
   // cascade existed, or dropped from a hand-edited config).
@@ -4358,6 +4387,10 @@ export async function createServerHandle(config: Config): Promise<ServerHandle> 
 
   // Point the plugin host at the live WebSocket broadcaster now that it exists.
   pluginHost.setBroadcaster((message) => wssExports.broadcastAll(message))
+
+  // Default plugin installs run in the background: tell open UIs to refetch
+  // their plugin lists once the pass has installed something.
+  announcePluginsChanged = () => wssExports.broadcastAll(createServerMessage('plugins.changed', {}))
 
   // Periodic OpenFox update check: startup check then re-check on the
   // configured interval, notifying through the same notification service.

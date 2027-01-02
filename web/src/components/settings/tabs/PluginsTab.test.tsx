@@ -163,6 +163,22 @@ describe('PluginsTab', () => {
     expect(warningSpan?.textContent).toBe('⚠️ Warning Terms')
   })
 
+  it('sanitizes html in plugin description', () => {
+    pluginsRef.current = [
+      makePlugin({
+        description:
+          'Safe <span class="text-accent-error">warn</span><script>alert(1)</script><img src="x" onerror="alert(2)">',
+      }),
+    ]
+
+    const { container } = render(<PluginsTab />)
+    expect(container.querySelector('.text-accent-error')?.textContent).toBe('warn')
+    expect(container.querySelector('script')).toBeNull()
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.innerHTML).not.toContain('onerror')
+    expect(container.innerHTML).not.toContain('alert(1)')
+  })
+
   it('renders installed plugins with status, capabilities and contribution summary', () => {
     pluginsRef.current = [makePlugin({ author: 'Alice Developer' })]
     render(<PluginsTab />)
@@ -411,5 +427,22 @@ describe('PluginsTab', () => {
     await userEvent.setup().click(toggle)
 
     expect(useNotificationSettingsStore.getState().settings.pluginAutoUpdateEnabled).toBe(true)
+  })
+
+  it('offers a toggle to turn the recommended plugin installs off', async () => {
+    useNotificationSettingsStore.setState({
+      settings: { ...DEFAULT_SETTINGS, pluginDefaultInstallEnabled: true },
+      loaded: true,
+    })
+    render(<PluginsTab />)
+
+    const toggle = screen.getByRole('switch', { name: 'Install recommended plugins' })
+    expect(toggle.getAttribute('aria-checked')).toBe('true')
+
+    await userEvent.setup().click(toggle)
+
+    await waitFor(() =>
+      expect(useNotificationSettingsStore.getState().settings.pluginDefaultInstallEnabled).toBe(false),
+    )
   })
 })

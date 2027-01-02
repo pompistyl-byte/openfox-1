@@ -1,9 +1,12 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Modal } from './shared/Modal'
+import { Markdown } from './shared/Markdown'
 import { authFetch } from '../lib/api'
 import { appUrl } from '../lib/basePath'
 import { useT } from '../hooks/useT'
+import { useLocaleStore } from '../stores/locale'
 import { getStoredLastVersion, stampPreviousVersion } from '../lib/versionTracking'
+import { fetchPendingChangelog } from '../lib/remote-changelog'
 import { reloadWithFreshAssets } from '../lib/pwa-reload'
 
 type ModalState = 'ready' | 'updating' | 'failed' | 'restarting' | 'restartFailed'
@@ -51,7 +54,10 @@ export function AutoUpdateModal({
   registry: propRegistry,
 }: AutoUpdateModalProps) {
   const t = useT()
+  const locale = useLocaleStore((state) => state.locale)
   const [state, setState] = useState<ModalState>('ready')
+  const [pendingChangelog, setPendingChangelog] = useState<string | null>(null)
+  const [loadingChangelog, setLoadingChangelog] = useState(false)
   const [progressDots, setProgressDots] = useState('')
   const [modalVersionInfo, setModalVersionInfo] = useState(versionInfo)
   const [activeChannel, setActiveChannel] = useState<string | null>(propChannel ?? versionInfo?.channel ?? null)
@@ -264,6 +270,23 @@ export function AutoUpdateModal({
   const latestKnown = modalVersionInfo !== null && modalVersionInfo.latest !== 'unknown'
   const upToDate = latestKnown && modalVersionInfo.latest === modalVersionInfo.current
 
+  useEffect(() => {
+    if (!isOpen || state !== 'ready' || !latestKnown || upToDate || !modalVersionInfo) {
+      if (!isOpen || upToDate) setPendingChangelog(null)
+      return
+    }
+    let cancelled = false
+    setLoadingChangelog(true)
+    void fetchPendingChangelog(modalVersionInfo.current, modalVersionInfo.latest, locale).then((trimmed) => {
+      if (cancelled) return
+      setPendingChangelog(trimmed)
+      setLoadingChangelog(false)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [isOpen, state, latestKnown, upToDate, modalVersionInfo, locale])
+
   const formatVersion = (version: string) => {
     if (isDev) {
       return version.replace(/-dev$/, '')
@@ -367,6 +390,23 @@ export function AutoUpdateModal({
               en: 'You are already running the latest version of OpenFox.',
               fr: 'Vous utilisez déjà la dernière version d’OpenFox.',
             })}
+          </div>
+        )}
+
+        {state === 'ready' && !upToDate && (loadingChangelog || pendingChangelog) && (
+          <div className="rounded-lg border border-border bg-bg-primary/60 overflow-hidden">
+            <div className="px-3 py-1.5 border-b border-border text-xs font-medium text-text-secondary">
+              {t({ en: 'Changes in this update', fr: 'Nouveautés de cette mise à jour' })}
+            </div>
+            <div className="max-h-56 overflow-y-auto px-3 py-2 text-xs prose prose-sm dark:prose-invert max-w-none">
+              {loadingChangelog ? (
+                <div className="flex items-center justify-center py-4">
+                  <div className="w-4 h-4 border-2 border-accent-primary border-t-transparent rounded-full animate-spin" />
+                </div>
+              ) : (
+                <Markdown content={pendingChangelog ?? ''} />
+              )}
+            </div>
           </div>
         )}
 
