@@ -453,7 +453,11 @@ export const MessageList = memo(function MessageList({
         </div>
       </ScrollArea>
 
-      <ConversationMinimap displayItems={displayItems} scrollContainerRef={scrollContainerRef} />
+      <ConversationMinimap
+        displayItems={displayItems}
+        scrollContainerRef={scrollContainerRef}
+        onBeforeJump={onScrollToTop}
+      />
 
       {isScrollable && scrolledPastTop && (
         <div className="absolute top-2 left-1/2 -translate-x-1/2 z-10 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-200">

@@ -75,14 +75,38 @@ describe('ConversationMinimap', () => {
   })
 
   it('shows preview card on hover and scrolls to the clicked turn', () => {
-    const scrollIntoView = vi.fn()
+    const scrollTo = vi.fn()
     const targetEl = document.createElement('div')
     targetEl.setAttribute('data-message-id', 'u1')
-    targetEl.scrollIntoView = scrollIntoView
+    targetEl.getBoundingClientRect = () => ({
+      top: 120,
+      bottom: 160,
+      left: 0,
+      right: 100,
+      width: 100,
+      height: 40,
+      x: 0,
+      y: 120,
+      toJSON: () => ({}),
+    })
 
     const viewport = document.createElement('div')
+    viewport.scrollTo = scrollTo
+    viewport.getBoundingClientRect = () => ({
+      top: 20,
+      bottom: 520,
+      left: 0,
+      right: 400,
+      width: 400,
+      height: 500,
+      x: 0,
+      y: 20,
+      toJSON: () => ({}),
+    })
+    Object.defineProperty(viewport, 'scrollTop', { value: 300, writable: true })
     viewport.appendChild(targetEl)
 
+    const onBeforeJump = vi.fn()
     const ref = {
       current: {
         osInstance: () => ({
@@ -98,7 +122,9 @@ describe('ConversationMinimap', () => {
       makeMsg('a2', 'assistant', 'Done!'),
     ]
 
-    const { getByTestId, queryByTestId } = render(<ConversationMinimap displayItems={items} scrollContainerRef={ref} />)
+    const { getByTestId, queryByTestId } = render(
+      <ConversationMinimap displayItems={items} scrollContainerRef={ref} onBeforeJump={onBeforeJump} />,
+    )
 
     expect(queryByTestId('conversation-minimap-preview')).toBeNull()
 
@@ -111,6 +137,29 @@ describe('ConversationMinimap', () => {
     expect(preview.textContent).toContain('1 of 2')
 
     fireEvent.click(firstDot)
-    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
+    expect(onBeforeJump).toHaveBeenCalledTimes(1)
+    expect(scrollTo).toHaveBeenCalledWith({ top: 384, behavior: 'smooth' })
+  })
+
+  it('dispatches FEED_REVEAL_EVENT when clicked turn is not mounted yet', () => {
+    const viewport = document.createElement('div')
+    const onReveal = vi.fn()
+    window.addEventListener('openfox:feed-reveal', onReveal)
+
+    const ref = {
+      current: {
+        osInstance: () => ({
+          elements: () => ({ viewport }),
+        }),
+      },
+    } as unknown as React.RefObject<OverlayScrollbarsComponentRef<'div'> | null>
+
+    const items: DisplayItem[] = [makeMsg('u1', 'user', 'Old prompt'), makeMsg('u2', 'user', 'Recent prompt')]
+
+    const { getByTestId } = render(<ConversationMinimap displayItems={items} scrollContainerRef={ref} />)
+    fireEvent.click(getByTestId('conversation-minimap-dot-0'))
+
+    window.removeEventListener('openfox:feed-reveal', onReveal)
+    expect(onReveal).toHaveBeenCalledTimes(1)
   })
 })

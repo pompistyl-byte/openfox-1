@@ -1,6 +1,7 @@
 import { memo, useMemo, useState, useEffect, useCallback, useRef } from 'react'
 import type { OverlayScrollbarsComponentRef } from 'overlayscrollbars-react'
 import { useT } from '../../hooks/useT'
+import { FEED_REVEAL_EVENT } from './feed-window'
 import type { DisplayItem } from './groupMessages.js'
 
 export interface ConversationTurn {
@@ -82,11 +83,13 @@ function formatTurnTime(timestamp: string): string {
 interface ConversationMinimapProps {
   displayItems: DisplayItem[]
   scrollContainerRef: React.RefObject<OverlayScrollbarsComponentRef<'div'> | null>
+  onBeforeJump?: () => void
 }
 
 export const ConversationMinimap = memo(function ConversationMinimap({
   displayItems,
   scrollContainerRef,
+  onBeforeJump,
 }: ConversationMinimapProps) {
   const t = useT()
   const turns = useMemo(() => extractConversationTurns(displayItems), [displayItems])
@@ -95,6 +98,7 @@ export const ConversationMinimap = memo(function ConversationMinimap({
   const [previewTopPct, setPreviewTopPct] = useState<number>(50)
   const railRef = useRef<HTMLDivElement>(null)
   const rafRef = useRef<number | null>(null)
+  const jumpRafRef = useRef<number | null>(null)
 
   const getViewport = useCallback((): HTMLElement | null => {
     const instance = scrollContainerRef.current?.osInstance()
@@ -161,24 +165,72 @@ export const ConversationMinimap = memo(function ConversationMinimap({
     }
   }, [turns, getViewport])
 
+  useEffect(() => {
+    return () => {
+      if (jumpRafRef.current !== null) {
+        cancelAnimationFrame(jumpRafRef.current)
+        jumpRafRef.current = null
+      }
+    }
+  }, [])
+
+  const scrollToElement = useCallback((viewport: HTMLElement, el: HTMLElement) => {
+    const vpRect = viewport.getBoundingClientRect()
+    const elRect = el.getBoundingClientRect()
+    const targetTop = Math.max(0, viewport.scrollTop + (elRect.top - vpRect.top) - 16)
+    if (typeof viewport.scrollTo === 'function') {
+      viewport.scrollTo({ top: targetTop, behavior: 'smooth' })
+    } else if (typeof el.scrollIntoView === 'function') {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [])
+
   const handleSelect = useCallback(
     (index: number) => {
       const turn = turns[index]
       if (!turn) return
+      if (jumpRafRef.current !== null) {
+        cancelAnimationFrame(jumpRafRef.current)
+        jumpRafRef.current = null
+      }
       setActiveIndex(index)
+      onBeforeJump?.()
+
       const viewport = getViewport()
       if (!viewport) return
-      const el = viewport.querySelector(`[data-message-id="${CSS.escape(turn.messageId)}"]`) as HTMLElement | null
-      if (el && typeof el.scrollIntoView === 'function') {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
+      const selector = `[data-message-id="${CSS.escape(turn.messageId)}"]`
+      const immediate = viewport.querySelector(selector) as HTMLElement | null
+      if (immediate) {
+        scrollToElement(viewport, immediate)
         return
       }
-      // Fallback for virtualized/windowed messages outside the current DOM
-      const ratio = turns.length > 1 ? index / (turns.length - 1) : 0
-      const targetTop = Math.max(0, ratio * Math.max(0, viewport.scrollHeight - viewport.clientHeight))
-      viewport.scrollTo({ top: targetTop, behavior: 'smooth' })
+
+      // Ask ChatFeedItems to reveal virtualized older messages, then wait for mount.
+      window.dispatchEvent(new CustomEvent(FEED_REVEAL_EVENT, { detail: { index: 0 } }))
+      let attempts = 0
+      const maxAttempts = 20
+      const tryScroll = () => {
+        jumpRafRef.current = null
+        const vp = getViewport()
+        if (!vp) return
+        const el = vp.querySelector(selector) as HTMLElement | null
+        if (el) {
+          scrollToElement(vp, el)
+          return
+        }
+        attempts++
+        if (attempts < maxAttempts) {
+          jumpRafRef.current = requestAnimationFrame(tryScroll)
+        } else {
+          const ratio = turns.length > 1 ? index / (turns.length - 1) : 0
+          const targetTop = Math.max(0, ratio * Math.max(0, vp.scrollHeight - vp.clientHeight))
+          vp.scrollTo?.({ top: targetTop, behavior: 'smooth' })
+        }
+      }
+      jumpRafRef.current = requestAnimationFrame(tryScroll)
     },
-    [turns, getViewport],
+    [turns, getViewport, onBeforeJump, scrollToElement],
   )
 
   const handleMouseEnter = useCallback((index: number, e: React.MouseEvent<HTMLButtonElement>) => {

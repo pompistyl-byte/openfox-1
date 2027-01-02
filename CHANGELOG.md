@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.28.12 - 2027-01-02
+
+### Bug Fixes
+
+- **Fixed clicking conversation minimap dots to jump reliably** — disabled auto-scroll via `onBeforeJump` (`onScrollToTop`), scrolled OverlayScrollbars via `viewport.scrollTo()` instead of `scrollIntoView()`, and dispatched `FEED_REVEAL_EVENT` so virtualized older messages are mounted before scrolling to them.
+
 ## 3.28.11 - 2027-01-02
 
 ### Bug Fixes

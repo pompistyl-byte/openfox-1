@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 3.28.12 - 2027-01-02
+
+### Corrections de bugs
+
+- **Correction du clic sur les points de la minimap** — désactive l’auto-scroll via `onBeforeJump` (`onScrollToTop`), utilise `viewport.scrollTo()` pour OverlayScrollbars au lieu de `scrollIntoView()`, et émet `FEED_REVEAL_EVENT` pour monter les anciens messages virtualisés avant d’y scroller.
+
 ## 3.28.11 - 2027-01-02
 
 ### Corrections de bugs
