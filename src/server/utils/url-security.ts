@@ -26,7 +26,7 @@ function isPrivateIPv4(ip: string): boolean {
   const parts = ip.split('.').map(Number)
   if (parts.length !== 4 || parts.some((p) => Number.isNaN(p))) return false
 
-  const [a, b] = parts
+  const [a, b, c] = parts
 
   // 0.0.0.0/8 — "this network"
   if (a === 0) return true
@@ -42,11 +42,13 @@ function isPrivateIPv4(ip: string): boolean {
   if (a === 192 && b === 168) return true
   // 100.64.0.0/10 — CGNAT
   if (a === 100 && b !== undefined && b >= 64 && b <= 127) return true
-  // 192.0.0.0/24, 198.18.0.0/15, 198.51.100.0/24, 203.0.113.0/24 — reserved
-  if (a === 192 && b === 0) return true
+  // 192.0.0.0/24, 192.0.2.0/24, 198.18.0.0/15, 198.51.100.0/24, 203.0.113.0/24 — reserved
+  if (a === 192 && b === 0 && (c === 0 || c === 2)) return true
   if (a === 198 && (b === 18 || b === 19)) return true
-  if (a === 198 && b === 51) return true
-  if (a === 203 && b === 0) return true
+  if (a === 198 && b === 51 && c === 100) return true
+  if (a === 203 && b === 0 && c === 113) return true
+  // 192.88.99.0/24 — 6to4 relay anycast
+  if (a === 192 && b === 88 && c === 99) return true
   // 224.0.0.0/4 — multicast, 240.0.0.0/4 — reserved
   if (a !== undefined && a >= 224) return true
 

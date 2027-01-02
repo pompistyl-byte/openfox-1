@@ -7,6 +7,9 @@ import { isLoopbackAddress, isPrivateAddress, validatePublicUrl } from './url-se
 
 const MAX_BODY_BYTES = 5 * 1024 * 1024
 
+/** Statuses the Fetch Response constructor rejects a body for. */
+const EMPTY_BODY_STATUSES = new Set([204, 205, 304])
+
 export type FetchPolicy = 'public' | 'loopback'
 
 function blockedByPolicy(address: string, policy: FetchPolicy): boolean {
@@ -103,18 +106,28 @@ export async function safeFetch(
           }
           chunks.push(chunk)
         })
+        // A socket that dies mid-body emits 'aborted'/'error' on the response
+        // and 'close' on the request — without these the promise never settles.
+        res.on('error', reject)
+        res.on('aborted', () => reject(new Error('Response aborted')))
         res.on('end', () => {
-          const responseHeaders = new Headers()
-          for (const [key, value] of Object.entries(res.headers)) {
-            if (value === undefined) continue
-            responseHeaders.set(key, Array.isArray(value) ? value.join(', ') : value)
+          const emptied = EMPTY_BODY_STATUSES.has(res.statusCode ?? 0)
+          try {
+            const responseHeaders = new Headers()
+            for (const [key, value] of Object.entries(res.headers)) {
+              if (value === undefined) continue
+              responseHeaders.set(key, Array.isArray(value) ? value.join(', ') : value)
+            }
+            // 204/205/304 cannot be built with a body: `new Response(buffer, …)` throws.
+            resolve(
+              new Response(emptied ? null : Buffer.concat(chunks), {
+                status: res.statusCode ?? 502,
+                headers: responseHeaders,
+              }),
+            )
+          } catch (err) {
+            reject(err instanceof Error ? err : new Error('Invalid response'))
           }
-          resolve(
-            new Response(Buffer.concat(chunks), {
-              status: res.statusCode ?? 502,
-              headers: responseHeaders,
-            }),
-          )
         })
       },
     )

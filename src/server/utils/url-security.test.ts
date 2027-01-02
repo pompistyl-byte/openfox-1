@@ -89,6 +89,19 @@ describe('validatePublicUrlSync', () => {
     expect(validatePublicUrlSync('http://240.0.0.1').valid).toBe(false)
     expect(validatePublicUrlSync('http://255.255.255.255').valid).toBe(false)
   })
+
+  it('should only block the reserved /24, not the whole /16', () => {
+    expect(validatePublicUrlSync('http://192.0.2.1').valid).toBe(false)
+    expect(validatePublicUrlSync('http://198.51.100.1').valid).toBe(false)
+    expect(validatePublicUrlSync('http://203.0.113.1').valid).toBe(false)
+    expect(validatePublicUrlSync('http://192.0.1.5').valid).toBe(true)
+    expect(validatePublicUrlSync('http://198.51.5.5').valid).toBe(true)
+    expect(validatePublicUrlSync('http://203.0.1.5').valid).toBe(true)
+  })
+
+  it('should block the 6to4 relay anycast range', () => {
+    expect(validatePublicUrlSync('http://192.88.99.1').valid).toBe(false)
+  })
 })
 
 describe('validatePublicUrl (async)', () => {
