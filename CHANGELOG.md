@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.28.4 - 2027-01-02
+
+### Bug Fixes
+
+- **Kept model selector dropdown above headers** — raised `DropdownPanel` z-index to `z-[100]` (modal backdrop `z-[90]`) and reduced `ProviderSelector` full-height anchored size from `calc(100vh - 6.5rem)` to `calc(100vh - 9.5rem)` so the top of the model list is never hidden behind the global or Split View conversation header.
+
 ## 3.28.3 - 2027-01-02
 
 ### Enhancements

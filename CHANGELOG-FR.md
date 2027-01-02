@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 3.28.4 - 2027-01-02
+
+### Corrections de bugs
+
+- **Liste des modèles toujours au premier plan** — passage du `z-index` de `DropdownPanel` à `z-[100]` (backdrop modal `z-[90]`) et ajustement de la hauteur plein écran de `ProviderSelector` de `calc(100vh - 6.5rem)` à `calc(100vh - 9.5rem)` pour que le haut de la liste ne soit plus caché derrière le header.
+
 ## 3.28.3 - 2027-01-02
 
 ### Améliorations
