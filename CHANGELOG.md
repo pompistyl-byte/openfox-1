@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.28.9 - 2027-01-02
+
+### Enhancements
+
+- **Added conversation turn minimap on the right side of the chat** — new `ConversationMinimap.tsx` mounted in `MessageList.tsx` shows a vertical rail of turn markers when a conversation has 2+ user messages, highlights the active turn while scrolling, reveals a preview card on hover to the left (prompt, assistant reply snippet, `X of Y` count, and timestamp), and smoothly scrolls to the clicked turn.
+
 ## 3.28.8 - 2027-01-02
 
 ### Bug Fixes

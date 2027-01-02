@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 3.28.9 - 2027-01-02
+
+### Améliorations
+
+- **Ajout d’une minimap de navigation de conversation à droite du chat** — le nouveau composant `ConversationMinimap.tsx` monté dans `MessageList.tsx` affiche un rail vertical de repères dès qu’une conversation comporte au moins 2 messages utilisateur, met en évidence le tour visible pendant le scroll, affiche une carte d’aperçu à gauche au survol (prompt, début de réponse assistant, compteur `X sur Y` et heure), et fait défiler fluidement vers le message cliqué.
+
 ## 3.28.8 - 2027-01-02
 
 ### Corrections de bugs

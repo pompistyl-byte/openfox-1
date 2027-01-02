@@ -10,6 +10,7 @@ import { useSessionWorkdir } from '../../hooks/useSessionWorkdir'
 import { SCOPE_LABELS } from '../../lib/workflow-scope'
 import { useDisplaySettings } from '../../hooks/useDisplaySettings'
 import { ChatFeedItems } from './ChatFeedItems'
+import { ConversationMinimap } from './ConversationMinimap'
 import { CloseButton } from '../shared/CloseButton'
 import { Modal } from '../shared/Modal'
 import { ChevronUpIcon, InfoIcon } from '../shared/icons'
@@ -440,6 +441,8 @@ export const MessageList = memo(function MessageList({
           </div>
         </div>
       </ScrollArea>
+
+      <ConversationMinimap displayItems={displayItems} scrollContainerRef={scrollContainerRef} />
 
       {isScrollable && scrolledPastTop && (
         <div className="absolute top-2 left-1/2 -translate-x-1/2 z-10 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-200">
