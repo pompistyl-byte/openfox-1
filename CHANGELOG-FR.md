@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 3.29.1 - 2027-01-02
+
+### Corrections de bugs
+
+- **Les langages de bloc de code partiels ou inconnus ne cassent plus le rendu des messages** — un bloc markdown en streaming dont le langage est encore incomplet (`powers` avant `powershell`) retombe désormais en texte brut au lieu de lever une `ShikiError`, et un langage non chargeable est mémorisé pour que l'import échoué et son avertissement ne se produisent qu'une fois par flux.
+
 ## 3.29.0 - 2027-01-02
 
 ### Nouveautés

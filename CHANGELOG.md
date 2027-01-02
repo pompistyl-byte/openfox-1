@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.29.1 - 2027-01-02
+
+### Bug Fixes
+
+- **Partial or unknown fence languages no longer break message rendering** — a streaming markdown fence whose language token is still incomplete (`powers` before `powershell`) now degrades to plain text instead of throwing a `ShikiError`, and an unloadable language is remembered so the failed import and its warning fire only once per stream.
+
 ## 3.29.0 - 2027-01-02
 
 ### Features
