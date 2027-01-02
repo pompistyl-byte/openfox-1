@@ -3,20 +3,13 @@ import { resolve } from 'node:path'
 import { access, stat } from 'node:fs/promises'
 import { constants } from 'node:fs'
 
-function sanitizeShellArg(arg: string): string {
-  if (!/^[a-zA-Z0-9._-]+$/.test(arg)) {
-    throw new Error(`Invalid argument: ${arg}`)
-  }
-  return arg
-}
-
 function runSync(command: string, args: string[]): string {
   const result = spawnSync(command, args, { encoding: 'utf-8', windowsHide: true })
   if (result.error) throw result.error
   if (result.status !== 0) {
     throw new Error(result.stderr?.trim() || `Command failed: ${command} ${args.join(' ')}`)
   }
-  return result.stdout
+  return result.stdout ?? ''
 }
 
 function runSyncOptional(command: string, args: string[]): string | null {
@@ -27,7 +20,7 @@ function runSyncOptional(command: string, args: string[]): string | null {
 
 function addUserToGroup(groupName: string): void {
   const currentUser = runSync('id', ['-un']).trim()
-  runSync('sudo', ['usermod', '-aG', sanitizeShellArg(groupName), sanitizeShellArg(currentUser)])
+  runSync('sudo', ['usermod', '-aG', groupName, currentUser])
 }
 
 interface DirInfo {
@@ -58,7 +51,7 @@ async function getDirInfo(targetPath: string): Promise<DirInfo> {
   const groupGid = dirStat.gid
 
   // Get current user's groups
-  const currentUser = sanitizeShellArg(runSync('id', ['-un']).trim())
+  const currentUser = runSync('id', ['-un']).trim()
   const groupsOutput = runSync('id', ['-Gn', currentUser]).trim()
   const userGroups = groupsOutput.split(/\s+/)
 
@@ -68,11 +61,7 @@ async function getDirInfo(targetPath: string): Promise<DirInfo> {
   if (rawGroupName) {
     const name = rawGroupName.split(':')[0]?.trim()
     if (name) {
-      try {
-        groupName = sanitizeShellArg(name)
-      } catch {
-        // ignore invalid group names
-      }
+      groupName = name
     }
   }
 
@@ -152,7 +141,7 @@ export async function fixPermissions(targetPath: string, action: string) {
 
     // ownership action
     const ownerUser = runSync('id', ['-un']).trim()
-    runSync('sudo', ['chown', '-R', '--', sanitizeShellArg(ownerUser), info.resolvedPath])
+    runSync('sudo', ['chown', '-R', '--', ownerUser, info.resolvedPath])
     return { success: true, sudoAvailable: info.sudoAvailable, method: 'ownership' }
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Unknown error'
