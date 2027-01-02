@@ -828,7 +828,15 @@ export function ProviderSelector() {
               placeholder={t({ en: 'Search models...', fr: 'Rechercher des modèles...' })}
               className="bg-transparent border-none outline-none text-sm text-text-primary flex-1 min-w-0 placeholder:text-text-muted"
             />
-            <div className="flex items-center gap-1 shrink-0" onMouseDown={(e) => e.preventDefault()}>
+            <div
+              className="flex items-center gap-1 shrink-0"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                if ((e.target as HTMLElement).closest('button:not(:disabled), [role="button"]')) {
+                  setIsOpen(false)
+                }
+              }}
+            >
               <PluginZone id="provider.selector.search.actions" className="flex items-center gap-1 shrink-0" />
             </div>
           </div>

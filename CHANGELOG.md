@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.28.8 - 2027-01-02
+
+### Bug Fixes
+
+- **Auto-close model selector when clicking search action buttons** — clicking an enabled button inside `provider.selector.search.actions` (e.g. Pareto Line) now closes the `ProviderSelector` dropdown after triggering the plugin action so modals aren't covered by the open list.
+
 ## 3.28.7 - 2027-01-02
 
 ### Enhancements

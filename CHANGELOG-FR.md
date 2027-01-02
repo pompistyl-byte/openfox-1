@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 3.28.8 - 2027-01-02
+
+### Corrections de bugs
+
+- **Fermeture automatique du sélecteur de modèles au clic sur un bouton d’action** — cliquer sur un bouton actif dans `provider.selector.search.actions` (ex. Pareto Line) ferme désormais le menu déroulant `ProviderSelector` après déclenchement de l’action du plugin afin de ne pas masquer la modale ouverte.
+
 ## 3.28.7 - 2027-01-02
 
 ### Améliorations
