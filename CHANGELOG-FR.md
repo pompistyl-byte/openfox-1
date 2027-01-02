@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 3.28.5 - 2027-01-02
+
+### Améliorations
+
+- **Ajout de la zone plugin `provider.selector.search.actions`** — permet aux plugins d’afficher un bouton d’action rapide à droite du champ **Rechercher des modèles...** dans `ProviderSelector.tsx` (utilisé par `openfox-pareto-line`).
+- **`openfox-pareto-line` marqué comme installé par défaut** — ajout de `"defaultInstalled": true` dans `plugins-registry.json`.
+
 ## 3.28.4 - 2027-01-02
 
 ### Corrections de bugs

@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.28.5 - 2027-01-02
+
+### Enhancements
+
+- **Added `provider.selector.search.actions` plugin zone** — plugins can now render quick-action buttons directly to the right of the **Search models...** input in `ProviderSelector.tsx` (used by `openfox-pareto-line`).
+- **Marked `openfox-pareto-line` as installed by default** — added `"defaultInstalled": true` in `plugins-registry.json`.
+
 ## 3.28.4 - 2027-01-02
 
 ### Bug Fixes

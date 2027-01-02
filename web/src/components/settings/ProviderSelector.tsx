@@ -828,6 +828,7 @@ export function ProviderSelector() {
               placeholder={t({ en: 'Search models...', fr: 'Rechercher des modèles...' })}
               className="bg-transparent border-none outline-none text-sm text-text-primary w-full placeholder:text-text-muted"
             />
+            <PluginZone id="provider.selector.search.actions" className="flex items-center gap-1 shrink-0" />
           </div>
           <ScrollArea className="flex-1 min-h-0">
             <div>

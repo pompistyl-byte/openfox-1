@@ -69,6 +69,7 @@ export type PluginZoneId =
   | 'provider.modal.step2'
   | 'provider.modal.auth'
   | 'provider.modal.model_config'
+  | 'provider.selector.search.actions'
   | (string & {})
 
 export type PluginBadgeTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger'
