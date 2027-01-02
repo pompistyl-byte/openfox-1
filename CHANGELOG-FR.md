@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 3.28.6 - 2027-01-02
+
+### Corrections de bugs
+
+- **Correction de l’affichage et du clic sur les boutons plugin dans la barre de recherche des modèles** — passage de l’`<input>` de `w-full` à `flex-1 min-w-0` dans `ProviderSelector.tsx` pour que le bouton (ex. Pareto Line) reste toujours visible à droite, et `onMouseDown` `preventDefault()` pour éviter que la liste ne se ferme au clic.
+
 ## 3.28.5 - 2027-01-02
 
 ### Améliorations

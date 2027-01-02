@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.28.6 - 2027-01-02
+
+### Bug Fixes
+
+- **Fixed `provider.selector.search.actions` layout and focus in `ProviderSelector`** — switched the search `<input>` from `w-full` to `flex-1 min-w-0` so plugin action buttons (like Pareto Line) always remain visible on the right, and prevented `onMouseDown` blur from closing the dropdown before clicking them.
+
 ## 3.28.5 - 2027-01-02
 
 ### Enhancements

@@ -826,9 +826,11 @@ export function ProviderSelector() {
               }}
               onKeyDown={handleProviderSearchKeyDown}
               placeholder={t({ en: 'Search models...', fr: 'Rechercher des modèles...' })}
-              className="bg-transparent border-none outline-none text-sm text-text-primary w-full placeholder:text-text-muted"
+              className="bg-transparent border-none outline-none text-sm text-text-primary flex-1 min-w-0 placeholder:text-text-muted"
             />
-            <PluginZone id="provider.selector.search.actions" className="flex items-center gap-1 shrink-0" />
+            <div className="flex items-center gap-1 shrink-0" onMouseDown={(e) => e.preventDefault()}>
+              <PluginZone id="provider.selector.search.actions" className="flex items-center gap-1 shrink-0" />
+            </div>
           </div>
           <ScrollArea className="flex-1 min-h-0">
             <div>
